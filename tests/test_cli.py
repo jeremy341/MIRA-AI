@@ -57,6 +57,8 @@ def test_command_registration_order_is_stable():
     from mira.pipeline.registry import get_commands
 
     assert list(get_commands()) == [
+        "detect",
+        "pull",
         "train",
         "export",
         "eval-yolo",
