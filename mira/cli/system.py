@@ -1,78 +1,341 @@
 # CLI commands for diagnostics, config display, model listing, and benchmarking.
 
+import importlib
+import importlib.metadata
+import json
+import os
+import platform
+import shutil
 import sys
+import tempfile
+from pathlib import Path
+from typing import Any
 
 from mira.config import DEFAULT_CONF, ROOT_DIR
 from mira.version import __version__
 from mira.pipeline.registry import register_command
 
 
-@register_command("doctor", "Check the project environment and configuration")
-def cmd_doctor(args):
+CORE_DEPENDENCIES = (
+    ("ultralytics", "ultralytics"),
+    ("lap", "lap"),
+    ("cv2", "opencv-python"),
+    ("pyarrow", "pyarrow"),
+    ("torch", "torch"),
+    ("torchvision", "torchvision"),
+    ("numpy", "numpy"),
+    ("psutil", "psutil"),
+    ("yaml", "PyYAML"),
+    ("fastapi", "fastapi"),
+    ("pydantic", "pydantic"),
+    ("uvicorn", "uvicorn"),
+    ("websockets", "websockets"),
+    ("python_multipart", "python-multipart"),
+    ("PIL", "Pillow"),
+)
+OPTIONAL_EXTRAS = {
+    "train": (("tensorflow", "tensorflow"),),
+    "analysis": (
+        ("matplotlib", "matplotlib"),
+        ("pandas", "pandas"),
+        ("sklearn", "scikit-learn"),
+        ("scipy", "scipy"),
+    ),
+}
+
+
+def _check(status: str, name: str, message: str, *, required: bool = False) -> dict[str, Any]:
+    return {"status": status, "name": name, "message": message, "required": required}
+
+
+def _package_version(distribution: str) -> str | None:
+    try:
+        return importlib.metadata.version(distribution)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _dependency_checks(*, import_module=None, version_for=None) -> list[dict[str, Any]]:
+    importer = import_module or importlib.import_module
+    get_version = version_for or _package_version
+    checks = []
+    for module, distribution in CORE_DEPENDENCIES:
+        try:
+            importer(module)
+        except Exception as exc:
+            checks.append(
+                _check("FAIL", distribution, f"missing or cannot import ({type(exc).__name__})", required=True)
+            )
+        else:
+            version = get_version(distribution) or "version unknown"
+            checks.append(_check("OK", distribution, f"installed, version {version}", required=True))
+
+    for extra, packages in OPTIONAL_EXTRAS.items():
+        missing = []
+        for module, distribution in packages:
+            try:
+                importer(module)
+            except Exception:
+                missing.append(distribution)
+        if missing:
+            names = ", ".join(missing)
+            checks.append(
+                _check(
+                    "WARN",
+                    f"Optional extra {extra}",
+                    f'missing {names}; install with pip install "mira-ai[{extra}]"',
+                )
+            )
+        else:
+            versions = ", ".join(
+                f"{distribution} {get_version(distribution) or 'version unknown'}" for _, distribution in packages
+            )
+            checks.append(_check("OK", f"Optional extra {extra}", f"installed: {versions}"))
+
+    try:
+        importer("onnxruntime")
+    except Exception:
+        checks.append(
+            _check("WARN", "ONNX Runtime", "optional backend not installed; install with pip install onnxruntime")
+        )
+    else:
+        checks.append(
+            _check("OK", "ONNX Runtime", f"installed, version {get_version('onnxruntime') or 'version unknown'}")
+        )
+    return checks
+
+
+def _check_write_access(directory: Path, target: Path | None = None) -> tuple[bool, str]:
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        if target is not None and target.exists() and not os.access(target, os.W_OK):
+            return False, f"{target} is not writable"
+        with tempfile.NamedTemporaryFile(prefix=".mira-doctor-", dir=directory, delete=True):
+            pass
+    except (OSError, ValueError) as exc:
+        return False, f"{directory} is not writable ({type(exc).__name__})"
+    return True, f"{directory} is writable"
+
+
+def _camera_check(index: int, *, timeout_seconds: float = 2.0) -> dict[str, Any]:
+    import threading
+
+    result: dict[str, Any] = {"opened": False, "error": None}
+
+    def open_and_release() -> None:
+        capture = None
+        try:
+            import cv2
+
+            capture = cv2.VideoCapture(index)
+            result["opened"] = bool(capture.isOpened())
+        except Exception as exc:
+            result["error"] = f"{type(exc).__name__}: {exc}"
+        finally:
+            if capture is not None:
+                try:
+                    capture.release()
+                except Exception:
+                    pass
+
+    worker = threading.Thread(target=open_and_release, name="mira-doctor-camera", daemon=True)
+    worker.start()
+    worker.join(timeout_seconds)
+    if worker.is_alive():
+        return _check("WARN", f"Camera {index}", f"check timed out after {timeout_seconds:.1f} seconds")
+    if result["opened"]:
+        return _check("OK", f"Camera {index}", "opened and released")
+    detail = result["error"] or "could not be opened"
+    return _check("WARN", f"Camera {index}", detail)
+
+
+def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
+    """Collect local diagnostics without raising for expected environment problems."""
     from mira.config import validate_config
-    from mira.deploy import check_environment, detect_hardware, suggest_model
-    from mira.pipeline.dataset import DatasetRegistry
-    from mira.pipeline.models import ModelRegistry
+    from mira.model_store import list_models
 
-    print(f"\n  MIRA Doctor v{__version__}")
-    print(f"  {'=' * 60}")
+    checks: list[dict[str, Any]] = []
+    python_version = platform.python_version()
+    supported_python = (3, 11) <= sys.version_info[:2] < (3, 13)
+    checks.append(
+        _check(
+            "OK" if supported_python else "FAIL",
+            "Python version",
+            f"{python_version} (requires >=3.11,<3.13)",
+            required=True,
+        )
+    )
+    checks.append(_check("OK", "Platform", platform.platform()))
+    machine: dict[str, Any] = {"python_version": python_version, "platform": platform.platform()}
 
-    print("\n  [1/5] Configuration")
-    config_errors = validate_config()
+    try:
+        config_errors = validate_config()
+    except Exception as exc:
+        config_errors = [f"configuration check failed ({type(exc).__name__})"]
     if config_errors:
-        print(f"    [!] {len(config_errors)} config error(s):")
-        for e in config_errors:
-            print(f"      - {e}")
+        checks.append(_check("FAIL", "Configuration", "; ".join(config_errors), required=True))
     else:
-        print("    [OK] mira.yaml is valid")
+        checks.append(_check("OK", "Configuration", "mira.yaml is valid"))
 
-    print("\n  [2/5] Hardware")
-    info = detect_hardware()
-    print(f"    Platform: {info.platform} ({info.arch})")
-    print(f"    Memory: {info.memory_mb} MB")
-    print(f"    CPUs: {info.cpu_count}")
-    if info.has_cuda:
-        print(f"    [OK] CUDA: {info.cuda_version}")
-    else:
-        print("    [!] No CUDA detected")
-    print(f"    Suggested model: {suggest_model(info)}")
+    checks.extend(_dependency_checks())
+    try:
+        import onnxruntime
 
-    print("\n  [3/5] Environment")
-    env_warnings = check_environment()
-    if env_warnings:
-        for w in env_warnings:
-            print(f"    ! {w}")
-    else:
-        print("    [OK] All required libraries available")
+        providers = list(onnxruntime.get_available_providers())
+    except Exception:
+        providers = []
+    machine["onnxruntime_providers"] = providers
+    checks.append(
+        _check("OK" if providers else "WARN", "ONNX Runtime providers", ", ".join(providers) or "not available")
+    )
 
-    print("\n  [4/5] Models")
-    registry = ModelRegistry()
-    count = registry.discover()
-    if count:
-        print(f"    [OK] {count} model(s) discovered")
-    else:
-        print("    [!] No models found in models/detection/")
+    try:
+        from mira.deploy import check_environment, detect_hardware, suggest_model
 
-    print("\n  [5/5] Datasets")
-    ds_registry = DatasetRegistry()
-    ds_count = ds_registry.discover()
-    available = []
-    for source in ds_registry.list_sources():
-        if source["exists"]:
-            available.append(source)
-    if available:
-        print(f"    [OK] {len(available)}/{ds_count} dataset source(s) available")
-        for s in available:
-            print(f"      - {s['key']}: {s['name']}")
-    else:
-        print("    [!] No dataset sources available")
+        hardware = detect_hardware()
+        machine["cpu_count"] = hardware.cpu_count
+        machine["total_ram_mb"] = hardware.memory_mb
+        machine["is_raspberry_pi"] = hardware.is_raspberry_pi
+        checks.append(
+            _check(
+                "OK" if hardware.has_cuda else "WARN",
+                "Hardware",
+                f"{hardware.platform} ({hardware.arch}); {hardware.cpu_count} CPUs; {hardware.memory_mb} MB RAM; "
+                f"CUDA {'available ' + hardware.cuda_version if hardware.has_cuda else 'not detected'}; "
+                f"suggested model {suggest_model(hardware)}",
+            )
+        )
+        env_warnings = check_environment()
+        if env_warnings:
+            checks.extend(_check("WARN", "Environment", warning) for warning in env_warnings)
+        else:
+            checks.append(_check("OK", "Environment", "existing runtime checks passed"))
+    except Exception as exc:
+        checks.append(_check("WARN", "Hardware", f"hardware check unavailable ({type(exc).__name__})"))
 
-    print(f"\n  {'=' * 60}")
-    if config_errors or env_warnings:
-        print("  Status: ISSUES FOUND - see details above")
+    models: list[dict[str, Any]] = []
+    try:
+        for model in list_models():
+            backend = "onnx" if model.path.suffix.lower() == ".onnx" else "ultralytics"
+            record = {
+                "name": model.name,
+                "size_mb": model.size_mb,
+                "location": model.location,
+                "backend": backend,
+                "path": str(model.path),
+            }
+            models.append(record)
+            checks.append(_check("OK", f"Model {model.name}", f"{model.size_mb:.2f} MB, {model.location}, {backend}"))
+        if not models:
+            checks.append(_check("WARN", "Detector models", "none found; use mira pull to add a model"))
+    except Exception as exc:
+        checks.append(_check("WARN", "Detector models", f"model listing failed ({type(exc).__name__})"))
+
+    try:
+        from mira.pipeline.models import ModelRegistry
+
+        registry = ModelRegistry()
+        legacy_model_count = registry.discover()
+        checks.append(
+            _check(
+                "OK" if legacy_model_count else "WARN",
+                "Project model registry",
+                f"{legacy_model_count} model(s) discovered"
+                if legacy_model_count
+                else "no project registry models found",
+            )
+        )
+    except Exception as exc:
+        checks.append(_check("WARN", "Project model registry", f"check unavailable ({type(exc).__name__})"))
+
+    try:
+        from mira.pipeline.dataset import DatasetRegistry
+
+        datasets = DatasetRegistry()
+        dataset_count = datasets.discover()
+        available = [source for source in datasets.list_sources() if source["exists"]]
+        checks.append(
+            _check(
+                "OK" if available else "WARN",
+                "Datasets",
+                f"{len(available)}/{dataset_count} dataset source(s) available"
+                if available
+                else "no dataset sources available",
+            )
+        )
+        for source in available:
+            checks.append(_check("OK", f"Dataset {source['key']}", source["name"]))
+    except Exception as exc:
+        checks.append(_check("WARN", "Datasets", f"check unavailable ({type(exc).__name__})"))
+
+    mira_dir = Path.home() / ".mira"
+    writable, detail = _check_write_access(mira_dir)
+    checks.append(_check("OK" if writable else "WARN", "MIRA data directory", detail))
+    try:
+        from mira.dashboard.backend.v1.storage import default_db_path
+
+        database_path = default_db_path()
+        writable, detail = _check_write_access(database_path.parent, target=database_path)
+        checks.append(_check("OK" if writable else "WARN", "Dashboard database", f"{database_path}: {detail}"))
+        machine["dashboard_database_path"] = str(database_path)
+    except Exception as exc:
+        checks.append(_check("WARN", "Dashboard database", f"path check unavailable ({type(exc).__name__})"))
+
+    try:
+        free_bytes = shutil.disk_usage(Path.home()).free
+        machine["free_disk_bytes"] = free_bytes
+        free_gb = free_bytes / (1024**3)
+        checks.append(_check("WARN" if free_gb < 1.0 else "OK", "Free disk space", f"{free_gb:.2f} GiB"))
+    except OSError as exc:
+        checks.append(_check("WARN", "Free disk space", f"unavailable ({type(exc).__name__})"))
+
+    ui_index = Path(__file__).resolve().parent.parent / "dashboard" / "frontend" / "dist" / "index.html"
+    ui_exists = ui_index.is_file()
+    checks.append(
+        _check("OK" if ui_exists else "WARN", "Dashboard UI build", str(ui_index) if ui_exists else "not built")
+    )
+    if camera is not None:
+        checks.append(_camera_check(camera))
+
+    required_failures = [check for check in checks if check["status"] == "FAIL" and check["required"]]
+    warnings = [check for check in checks if check["status"] == "WARN"]
+    verdict = "FAILED" if required_failures else "HEALTHY WITH WARNINGS" if warnings else "HEALTHY"
+    return {
+        "machine": machine,
+        "checks": checks,
+        "models": models,
+        "verdict": verdict,
+        "exit_code": 1 if required_failures else 0,
+    }
+
+
+def _add_doctor_args(parser):
+    parser.add_argument("--camera", type=int, default=None, help="Also check whether camera index N opens.")
+    parser.add_argument(
+        "--json", dest="json_path", metavar="FILE", help="Write machine-readable diagnostics as JSON ('-' for stdout)."
+    )
+
+
+@register_command("doctor", "Check the project environment and configuration", add_args=_add_doctor_args)
+def cmd_doctor(args):
+    report = build_doctor_report(camera=getattr(args, "camera", None))
+    json_path = getattr(args, "json_path", None)
+    if json_path == "-":
+        print(json.dumps(report, indent=2))
     else:
-        print("  Status: HEALTHY")
-    print()
+        print(f"MIRA Doctor v{__version__}")
+        for check in report["checks"]:
+            print(f"[{check['status']}] {check['name']}: {check['message']}")
+        print(f"Verdict: {report['verdict']}")
+        if json_path:
+            try:
+                output_path = Path(json_path)
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+            except OSError as exc:
+                print(f"[WARN] JSON report: could not write {json_path} ({type(exc).__name__})")
+    if report["exit_code"]:
+        sys.exit(report["exit_code"])
 
 
 def _add_config_args(parser):
@@ -144,13 +407,26 @@ def cmd_config(args):
     print()
 
 
-@register_command("models", "List all discovered model files in the models/ directory")
+@register_command("models", "List Detector and project model files")
 def cmd_models(args):
+    from mira.model_store import list_models as list_detector_models
     from mira.pipeline.models import ModelRegistry
+
+    detector_models = list_detector_models()
+    print("Detector models (loadable by Detector)")
+    print(f"{'Name':<30} {'Size':<12} {'Location':<10} {'Backend'}")
+    print("-" * 72)
+    if detector_models:
+        for model in detector_models:
+            backend = "onnx" if model.path.suffix.lower() == ".onnx" else "ultralytics"
+            print(f"{model.name:<30} {model.size_mb:.2f} MB{'':<5} {model.location:<10} {backend}")
+    else:
+        print("No Detector models found.")
 
     registry = ModelRegistry()
     registry.discover()
     models = registry.list_models()
+    print("\nProject model registry")
     if not models:
         print("No model files found.")
         return
