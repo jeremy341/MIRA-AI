@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import PROJECT_CONFIG, ROOT_DIR, MODELS_DIR
-from ..exceptions import ConfigError
+from ..exceptions import ConfigError, PipelineError, missing_extra_message
 from ..logger import get_logger
 from ..serialization import serialize_result, serialize_config, experiment_metadata
 
@@ -215,7 +215,10 @@ class YOLOStrategy(TrainingStrategy):
     """Train a YOLO detection model via Ultralytics."""
 
     def train(self, config: TrainConfig) -> TrainResult:
-        from ultralytics import YOLO
+        try:
+            from ultralytics import YOLO
+        except ImportError:
+            raise PipelineError(missing_extra_message("train", "YOLO training")) from None
 
         model = YOLO(config.model)
         training_kwargs = _build_yolo_training_kwargs(config)
@@ -256,8 +259,11 @@ class ClassifierStrategy(TrainingStrategy):
     """Train a TensorFlow/Keras classifier."""
 
     def train(self, config: TrainConfig) -> TrainResult:
-        import tensorflow as tf
-        from tensorflow import keras
+        try:
+            import tensorflow as tf
+            from tensorflow import keras
+        except ImportError:
+            raise PipelineError(missing_extra_message("tensorflow", "Classifier training")) from None
 
         data_dir = Path(config.data_dir) if config.data_dir else ROOT_DIR / "data" / "classes"
         if not data_dir.exists():

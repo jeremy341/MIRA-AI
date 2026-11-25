@@ -17,30 +17,45 @@ from mira.pipeline.registry import register_command
 
 
 CORE_DEPENDENCIES = (
-    ("ultralytics", "ultralytics"),
-    ("lap", "lap"),
     ("cv2", "opencv-python"),
-    ("pyarrow", "pyarrow"),
-    ("torch", "torch"),
-    ("torchvision", "torchvision"),
     ("numpy", "numpy"),
     ("psutil", "psutil"),
     ("yaml", "PyYAML"),
-    ("fastapi", "fastapi"),
-    ("pydantic", "pydantic"),
-    ("uvicorn", "uvicorn"),
-    ("websockets", "websockets"),
-    ("python_multipart", "python-multipart"),
     ("PIL", "Pillow"),
+    ("onnxruntime", "onnxruntime"),
 )
 OPTIONAL_EXTRAS = {
-    "train": (("tensorflow", "tensorflow"),),
+    "torch": (
+        ("ultralytics", "ultralytics"),
+        ("torch", "torch"),
+        ("torchvision", "torchvision"),
+        ("lap", "lap"),
+    ),
+    "dashboard": (
+        ("fastapi", "fastapi"),
+        ("pydantic", "pydantic"),
+        ("uvicorn", "uvicorn"),
+        ("websockets", "websockets"),
+        ("multipart", "python-multipart"),
+        ("ultralytics", "ultralytics"),
+        ("torch", "torch"),
+        ("torchvision", "torchvision"),
+        ("lap", "lap"),
+    ),
+    "train": (
+        ("ultralytics", "ultralytics"),
+        ("torch", "torch"),
+        ("torchvision", "torchvision"),
+        ("lap", "lap"),
+        ("pyarrow", "pyarrow"),
+    ),
     "analysis": (
         ("matplotlib", "matplotlib"),
         ("pandas", "pandas"),
         ("sklearn", "scikit-learn"),
         ("scipy", "scipy"),
     ),
+    "tensorflow": (("tensorflow", "tensorflow"),),
 }
 
 
@@ -92,16 +107,6 @@ def _dependency_checks(*, import_module=None, version_for=None) -> list[dict[str
             )
             checks.append(_check("OK", f"Optional extra {extra}", f"installed: {versions}"))
 
-    try:
-        importer("onnxruntime")
-    except Exception:
-        checks.append(
-            _check("WARN", "ONNX Runtime", "optional backend not installed; install with pip install onnxruntime")
-        )
-    else:
-        checks.append(
-            _check("OK", "ONNX Runtime", f"installed, version {get_version('onnxruntime') or 'version unknown'}")
-        )
     return checks
 
 

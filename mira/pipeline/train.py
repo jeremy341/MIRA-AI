@@ -6,7 +6,7 @@ import copy
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..exceptions import PipelineError
+from ..exceptions import PipelineError, missing_extra_message
 from ..logger import logger
 from .strategies import TrainConfig, TrainResult, get_strategy
 from .strategies import register_strategy as _register_strategy
@@ -38,10 +38,8 @@ class TrainingPipeline:
     def export_model(self, model_path: str, formats: list[str], dataset: str = "") -> list[str]:
         try:
             from ultralytics import YOLO
-        except ImportError as e:
-            raise PipelineError(
-                "ultralytics is required for model export. Install it with: pip install ultralytics"
-            ) from e
+        except ImportError:
+            raise PipelineError(missing_extra_message("train", "Model export")) from None
 
         try:
             model = YOLO(model_path)

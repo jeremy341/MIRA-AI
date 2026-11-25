@@ -51,8 +51,7 @@ def main():
         try:
             registered_commands[args.command].fn(args)
         except MiraError as e:
-            logger.error(str(e))
-            print(f"\nError: {e}")
+            print(f"Error: {e}")
             sys.exit(1)
         except KeyboardInterrupt:
             print("\nInterrupted by user.")

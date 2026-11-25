@@ -4,10 +4,9 @@ import time
 import warnings
 from collections import deque
 from types import TracebackType
-from typing import Self
+from typing import Any, Self
 
 import cv2
-from ultralytics import YOLO
 
 from .config import (
     BYTE_TRACK_CONFIG_PATH,
@@ -20,10 +19,12 @@ from .config import (
     DETECTION_DIR,
     get_tflite_imgsz,
 )
-from .exceptions import CameraError, ConfigError
+from .exceptions import CameraError, ConfigError, ModelError, missing_extra_message
 from .hardware import USBCamera
 from .logger import logger
 from .visualize import draw_boxes
+
+YOLO: Any = None
 
 
 class InferenceEngine:
@@ -84,9 +85,17 @@ class InferenceEngine:
         self._log_available_models(available)
         self._validate_model(available)
 
+        model_class = YOLO
+        if model_class is None:
+            try:
+                from ultralytics import YOLO as _YOLO
+            except ImportError:
+                raise ModelError(missing_extra_message("torch", "The live command")) from None
+            model_class = _YOLO
+
         task_type = "detect"
         try:
-            self.model = YOLO(str(self.model_path), task=task_type)
+            self.model = model_class(str(self.model_path), task=task_type)
         except Exception as e:
             raise RuntimeError(f"Failed to load model {self.model_name}: {e}") from e
 

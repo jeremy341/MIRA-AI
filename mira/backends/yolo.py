@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from ..config import CLASS_NAMES, get_tflite_imgsz
-from ..exceptions import ModelError
+from ..exceptions import ModelError, missing_extra_message
 from .base import RawDetection
 
 
@@ -15,8 +15,8 @@ class UltralyticsBackend:
     def __init__(self, path: Path, *, imgsz: int | None = None, device: str | None = None):
         try:
             from ultralytics import YOLO
-        except ImportError as exc:  # pragma: no cover - depends on the install
-            raise ModelError("This model needs Ultralytics. Install it with: pip install ultralytics") from exc
+        except ImportError:
+            raise ModelError(missing_extra_message("torch", "This model")) from None
         try:
             self.model = YOLO(str(path), task="detect")
         except Exception as exc:
