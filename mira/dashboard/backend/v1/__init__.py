@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from .routers import arm, batch, benchmark, compare, events, exports, hardware, jobs, sessions
+from .routers import arm, batch, benchmark, compare, events, exports, hardware, jobs, sessions, sorting
 
-HTTP_ROUTERS = (sessions, exports, compare, benchmark, batch, jobs, hardware, arm)
+HTTP_ROUTERS = (sessions, exports, compare, benchmark, batch, jobs, hardware, arm, sorting)
 ALL_ROUTER_MODULES = (*HTTP_ROUTERS, events)
 
 api_router = APIRouter()

@@ -15,6 +15,9 @@ EVENT_TYPES = (
     "arm_event",
     "hardware_sample",
     "detection_batch",
+    "sorting_decision",
+    "sorting_command",
+    "sorting_state",
 )
 
 
