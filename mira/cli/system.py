@@ -146,23 +146,16 @@ def cmd_config(args):
 
 @register_command("models", "List all discovered model files in the models/ directory")
 def cmd_models(args):
-    from mira.pipeline.models import ModelRegistry
+    from mira.model_store import list_models
 
-    registry = ModelRegistry()
-    registry.discover()
-    models = registry.list_models()
+    models = list_models()
     if not models:
         print("No model files found.")
         return
-    print(f"{'Label':<50} {'Type':<16} {'Size':<10}")
-    print("-" * 76)
-    for m in models:
-        size = m.get("size_mb")
-        if isinstance(size, int | float):
-            size_str = f"{size:.1f} MB"
-        else:
-            size_str = ""
-        print(f"{m['label']:<50} {m['model_type']:<16} {size_str:<10}")
+    print(f"{'Name':<36} {'Format':<12} {'Size':<10} Location")
+    print("-" * 74)
+    for model in models:
+        print(f"{model.name:<36} {model.path.suffix[1:].upper():<12} {model.size_mb:.1f} MB   {model.location}")
 
 
 @register_command("experiments", "List all experiment YAML configs in experiments/")

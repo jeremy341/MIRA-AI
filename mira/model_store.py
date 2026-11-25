@@ -11,7 +11,9 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import sys
 import tempfile
+from importlib.util import find_spec
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -65,6 +67,21 @@ def normalize_name(name: str) -> str:
     return text
 
 
+def _has_yolo_backend() -> bool:
+    """Return whether both packages required by the Ultralytics backend are importable."""
+    for module_name in ("ultralytics", "torch"):
+        if module_name in sys.modules:
+            if sys.modules[module_name] is None:
+                return False
+            continue
+        try:
+            if find_spec(module_name) is None:
+                return False
+        except (ImportError, ValueError):
+            return False
+    return True
+
+
 def list_models() -> list[ModelInfo]:
     """Every model file that `Detector` can find. A name found in an earlier folder hides the same name later on."""
     seen: set[str] = set()
@@ -86,7 +103,11 @@ def find_model(name: str | Path) -> Path:
         return candidate
     stem = normalize_name(str(name))
     suffix = Path(stem).suffix.lower()
-    wanted = [stem] if suffix in MODEL_SUFFIXES else [stem + s for s in MODEL_SUFFIXES]
+    if suffix in MODEL_SUFFIXES:
+        wanted = [stem]
+    else:
+        suffixes = MODEL_SUFFIXES if _has_yolo_backend() else (".onnx", ".pt", ".tflite")
+        wanted = [stem + model_suffix for model_suffix in suffixes]
     for _location, folder in _search_dirs():
         for file_name in wanted:
             path = folder / file_name

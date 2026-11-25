@@ -26,3 +26,8 @@ class CameraError(MiraError):
 class PipelineError(MiraError):
     # Pipeline execution error.
     pass
+
+
+def missing_extra_message(extra: str, feature: str) -> str:
+    """Return a short install hint for a feature supplied by an optional extra."""
+    return f'{feature} requires the {extra} extra. Install it with: pip install "mira-ai[{extra}]".'

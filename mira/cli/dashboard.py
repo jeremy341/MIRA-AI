@@ -2,6 +2,7 @@
 
 import sys
 
+from mira.exceptions import missing_extra_message
 from mira.pipeline.registry import register_command
 
 
@@ -15,7 +16,7 @@ def cmd_dashboard(args):
     try:
         import uvicorn
     except ImportError:
-        print("Error: uvicorn is required for the dashboard. Install it with: pip install uvicorn")
+        print(missing_extra_message("dashboard", "Dashboard support"))
         sys.exit(1)
 
     import importlib.util
@@ -53,6 +54,9 @@ def cmd_dashboard(args):
         dashboard_main = importlib.util.module_from_spec(backend_spec)
         sys.modules["dashboard_backend_main"] = dashboard_main
         backend_spec.loader.exec_module(dashboard_main)
+    except ImportError:
+        print(missing_extra_message("dashboard", "Dashboard support"))
+        sys.exit(1)
     except Exception as e:
         print(f"Error: Failed to load dashboard backend: {e}")
         sys.exit(1)

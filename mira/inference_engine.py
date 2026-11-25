@@ -7,7 +7,6 @@ from types import TracebackType
 from typing import Self
 
 import cv2
-from ultralytics import YOLO
 
 from .config import (
     BYTE_TRACK_CONFIG_PATH,
@@ -20,7 +19,7 @@ from .config import (
     DETECTION_DIR,
     get_tflite_imgsz,
 )
-from .exceptions import CameraError, ConfigError
+from .exceptions import CameraError, ConfigError, ModelError, missing_extra_message
 from .hardware import USBCamera
 from .logger import logger
 from .visualize import draw_boxes
@@ -83,6 +82,11 @@ class InferenceEngine:
         available = self._available_model_names()
         self._log_available_models(available)
         self._validate_model(available)
+
+        try:
+            from ultralytics import YOLO
+        except ImportError:
+            raise ModelError(missing_extra_message("torch", "The live command")) from None
 
         task_type = "detect"
         try:

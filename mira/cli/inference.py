@@ -13,7 +13,7 @@ from mira.config import (
     get_tflite_imgsz,
     resolve_safe_path,
 )
-from mira.exceptions import ConfigError
+from mira.exceptions import ConfigError, ModelError, missing_extra_message
 from mira.model_picker import pick_model
 from mira.pipeline.models import ModelRegistry
 from mira.pipeline.registry import register_command
@@ -168,7 +168,10 @@ def cmd_eval_yolo(args):
         logger.error(f"Model file not found at {model_path}")
         print(f"Error: Model file not found at {model_path}")
         sys.exit(1)
-    from ultralytics import YOLO
+    try:
+        from ultralytics import YOLO
+    except ImportError:
+        raise ModelError(missing_extra_message("torch", "Model evaluation")) from None
 
     data_path = resolve_detection_data_yaml(args.data)
     task_type = "detect"  # Always detect for both .pt and .tflite models

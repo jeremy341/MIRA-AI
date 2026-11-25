@@ -22,10 +22,18 @@ from ..config import (
     TFLITE_INT8_CONF,
     get_tflite_imgsz,
 )
-from ..exceptions import ModelError
+from ..exceptions import ModelError, missing_extra_message
 from ..logger import get_logger
 
 log = get_logger(__name__)
+
+
+def _require_torch() -> Any:
+    try:
+        import torch
+    except ImportError:
+        raise ModelError(missing_extra_message("torch", "This model operation")) from None
+    return torch
 
 
 def letterbox_preprocess(
@@ -33,7 +41,7 @@ def letterbox_preprocess(
     imgsz: int,
 ) -> tuple[torch.Tensor, int, int, int, int, float, int, int]:
     # Load and preprocess an image for YOLO inference. Returns (tensor, top, bottom, left, right, scale, orig_w, orig_h).
-    import torch
+    torch = _require_torch()
 
     img_bgr = cv2.imread(str(image_path))
     if img_bgr is None:
@@ -80,7 +88,7 @@ def adjust_boxes_to_original(
     h0: int,
 ):
     # Convert letterbox-adjusted box coords back to original image space.
-    import torch
+    torch = _require_torch()
 
     boxes = preds[:, :4].clone()
     boxes[:, 0] = boxes[:, 0] - left
@@ -104,7 +112,10 @@ def build_inference_result(
     model_name,
     confidence_limit=None,
 ):
-    from ultralytics.utils.ops import non_max_suppression
+    try:
+        from ultralytics.utils.ops import non_max_suppression
+    except ImportError:
+        raise ModelError(missing_extra_message("torch", "YOLO inference")) from None
 
     top, bottom, left, right, scale, width, height = preprocess_info
     threshold = confidence if confidence_limit is None else min(confidence, confidence_limit)
@@ -147,7 +158,7 @@ def build_inference_result(
 
 
 def _get_device(backend: Any):
-    import torch
+    torch = _require_torch()
 
     if hasattr(backend, "device"):
         return backend.device
@@ -211,9 +222,12 @@ class YOLOAdapter(DetectionModel):
     model_type = "yolo_pt"
 
     def load(self) -> None:
-        from ultralytics import YOLO
-        from ultralytics.nn.autobackend import AutoBackend
-        from ultralytics.utils.torch_utils import select_device
+        try:
+            from ultralytics import YOLO
+            from ultralytics.nn.autobackend import AutoBackend
+            from ultralytics.utils.torch_utils import select_device
+        except ImportError:
+            raise ModelError(missing_extra_message("torch", "YOLO model loading")) from None
 
         if not self.path.exists():
             raise ModelError(f"Model file not found: {self.path}")
@@ -263,7 +277,7 @@ class YOLOAdapter(DetectionModel):
         if not self._loaded:
             self.load()
 
-        import torch
+        torch = _require_torch()
 
         im_tensor, top, bottom, left, right, r, w0, h0 = letterbox_preprocess(image, self._imgsz)
         dev = _get_device(self._backend)
@@ -291,9 +305,12 @@ class YOLOTFLiteAdapter(DetectionModel):
     model_type = "yolo_tflite"
 
     def load(self) -> None:
-        from ultralytics import YOLO
-        from ultralytics.nn.autobackend import AutoBackend
-        from ultralytics.utils.torch_utils import select_device
+        try:
+            from ultralytics import YOLO
+            from ultralytics.nn.autobackend import AutoBackend
+            from ultralytics.utils.torch_utils import select_device
+        except ImportError:
+            raise ModelError(missing_extra_message("torch", "YOLO TFLite model loading")) from None
 
         if not self.path.exists():
             raise ModelError(f"Model file not found: {self.path}")
@@ -334,7 +351,7 @@ class YOLOTFLiteAdapter(DetectionModel):
             self.load()
         confidence_limit = TFLITE_INT8_CONF if "int8" in self.path.name.lower() else None
 
-        import torch
+        torch = _require_torch()
 
         im_tensor, top, bottom, left, right, r, w0, h0 = letterbox_preprocess(image, self._imgsz)
         dev = getattr(self._backend, "device", torch.device("cpu"))
@@ -380,7 +397,9 @@ class ThirdPartyAdapter(DetectionModel):
         if suffix in (".tflite", ".onnx", ".pt"):
             try:
                 from ultralytics import YOLO
-
+            except ImportError:
+                raise ModelError(missing_extra_message("torch", "YOLO model loading")) from None
+            try:
                 task = "detect" if suffix == ".tflite" else None
                 self._model = YOLO(str(self.path), task=task)
                 self._loaded = True
@@ -421,7 +440,7 @@ class ThirdPartyAdapter(DetectionModel):
             log.warning("ThirdPartyAdapter.predict() called before load() - returning empty result")
             return InferenceResult(detections=[], latency_ms=0.0, model_name=self.name, image_path=str(image))
 
-        import torch
+        torch = _require_torch()
 
         try:
             imgsz = self._model.args.get("imgsz", DEFAULT_IMGSZ) if hasattr(self._model, "args") else DEFAULT_IMGSZ

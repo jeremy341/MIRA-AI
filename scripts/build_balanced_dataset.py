@@ -303,7 +303,12 @@ def load_taco() -> list[Record]:
 
 
 def load_dmedhi() -> list[Record]:
-    import pyarrow.parquet as parquet
+    try:
+        import pyarrow.parquet as parquet
+    except ImportError:
+        raise SystemExit(
+            'DMEDHI conversion requires the train extra. Install it with: pip install "mira-ai[train]".'
+        ) from None
 
     output = DATASETS / "raw" / "dmedhi" / "converted"
     records = []
