@@ -7,6 +7,7 @@ from mira.pipeline.registry import get_commands
 
 from . import detect as detect_module  # noqa: F401
 from . import collect as collect_module  # noqa: F401
+from . import bench as bench_module  # noqa: F401
 from . import sort as sort_module  # noqa: F401
 from . import train  # noqa: F401
 from . import inference  # noqa: F401
