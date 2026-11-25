@@ -14,9 +14,9 @@ _ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))
 
-from src.config import CLASS_NAMES, ROOT_DIR
-from src.pipeline.benchmark import BenchmarkResult, ModelBenchmark
-from src.pipeline.models import ModelRegistry
+from mira.config import CLASS_NAMES, ROOT_DIR
+from mira.pipeline.benchmark import BenchmarkResult, ModelBenchmark
+from mira.pipeline.models import ModelRegistry
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

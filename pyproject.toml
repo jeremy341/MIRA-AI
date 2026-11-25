@@ -63,25 +63,25 @@ Changelog = "https://github.com/jeremy341/MIRA-AI/blob/main/CHANGELOG.md"
 "Hugging Face" = "https://huggingface.co/Jeremy341/MIRA-AI"
 
 [project.scripts]
-mira = "src.cli:main"
+mira = "mira.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["src", "src.*"]
-exclude = ["tests*", "scripts*", "src.dashboard.frontend*"]
+include = ["mira", "mira.*", "src"]
+exclude = ["tests*", "scripts*", "mira.dashboard.frontend*"]
 namespaces = true
 
 [tool.setuptools.dynamic]
-version = {attr = "src.version.__version__"}
+version = {attr = "mira.version.__version__"}
 
 [tool.setuptools.package-data]
-"src" = ["assets/*.yaml", "assets/models/detection/*.pt", "assets/models/detection/*.yaml"]
-"src.dashboard" = ["frontend/**/*", "frontend/dist/**/*"]
-"src.dashboard.backend.v1" = ["migrations/*.sql"]
+"mira" = ["assets/*.yaml", "assets/models/detection/*.pt", "assets/models/detection/*.yaml"]
+"mira.dashboard" = ["frontend/**/*", "frontend/dist/**/*"]
+"mira.dashboard.backend.v1" = ["migrations/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "strict"
-pythonpath = ["src", "src/dashboard/backend"]
+pythonpath = ["mira", "mira/dashboard/backend"]
 
 [tool.ruff]
 target-version = "py311"
@@ -104,5 +104,5 @@ indent-style = "space"
 python_version = "3.12"
 ignore_missing_imports = true
 follow_imports = "skip"
-exclude = "src/dashboard"
+exclude = "mira/dashboard"
 

@@ -10,8 +10,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend import v1
-from src.dashboard.backend.v1.state import get_db, get_jobs
+from mira.dashboard.backend import v1
+from mira.dashboard.backend.v1.state import get_db, get_jobs
 
 
 def _wait_for(predicate, timeout: float = 5.0) -> bool:

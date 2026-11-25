@@ -8,7 +8,7 @@ import os
 from unittest.mock import patch
 
 
-from src.logger import (
+from mira.logger import (
     _JsonFormatter,
     _TextFormatter,
     _make_handler,
@@ -93,7 +93,7 @@ def test_make_handler_text_format_by_default():
 
 def test_make_handler_json_format_when_env_set():
     with patch.dict(os.environ, {"MIRA_LOG_FORMAT": "json"}):
-        from src import logger as logger_module
+        from mira import logger as logger_module
 
         original_format = logger_module._DEFAULT_FORMAT
         logger_module._DEFAULT_FORMAT = "json"

@@ -9,8 +9,8 @@ _ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))
 
-from src.config import CLASS_NAMES, DATA_CLASSES_DIR as DATA_DIR, setup_camera_properties
-from src.logger import logger
+from mira.config import CLASS_NAMES, DATA_CLASSES_DIR as DATA_DIR, setup_camera_properties
+from mira.logger import logger
 
 
 def main() -> None:

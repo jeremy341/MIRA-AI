@@ -20,9 +20,9 @@ Python 3.11 or 3.12 is required.
 CI runs the same checks, using the pinned versions from `pyproject.toml`:
 
 ```bash
-ruff check src/ tests/
-ruff format --check src/ tests/
-mypy src/ --ignore-missing-imports --follow-imports=skip --exclude 'src/dashboard/'
+ruff check mira/ tests/
+ruff format --check mira/ tests/
+mypy mira/ --ignore-missing-imports --follow-imports=skip --exclude 'mira/dashboard/'
 pytest tests/ -v
 ```
 

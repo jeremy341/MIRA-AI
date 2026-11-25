@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from src.pipeline import models
+from mira.pipeline import models
 
 
 def test_letterbox_preprocess_preserves_scale_padding_and_rgb_tensor():
@@ -188,7 +188,7 @@ def test_model_registry_missing_names_and_adapter_loading_contract(tmp_path):
     adapter = MagicMock()
     adapter._loaded = True
     with patch(
-        "src.pipeline.registry.get_model_adapters",
+        "mira.pipeline.registry.get_model_adapters",
         return_value={"yolo_pt": types.SimpleNamespace(adapter_class=lambda **kwargs: adapter)},
     ):
         first = registry.load_model("model.pt")
@@ -215,12 +215,12 @@ def test_inference_engine_tflite_uses_native_size_int8_default_and_predict_routi
     model = MagicMock()
     model.predict.return_value = ["prediction"]
     with (
-        patch("src.inference_engine.DETECTION_DIR", tmp_path),
-        patch("src.inference_engine.YOLO", return_value=model),
-        patch("src.inference_engine.USBCamera") as camera,
-        patch("src.inference_engine.get_tflite_imgsz", return_value=320),
+        patch("mira.inference_engine.DETECTION_DIR", tmp_path),
+        patch("mira.inference_engine.YOLO", return_value=model),
+        patch("mira.inference_engine.USBCamera") as camera,
+        patch("mira.inference_engine.get_tflite_imgsz", return_value=320),
     ):
-        from src.inference_engine import InferenceEngine
+        from mira.inference_engine import InferenceEngine
 
         inference = InferenceEngine("model_int8.tflite")
         result = inference._infer(np.zeros((2, 2, 3), dtype=np.uint8))

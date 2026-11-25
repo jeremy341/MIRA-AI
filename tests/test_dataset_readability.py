@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.pipeline import dataset
+from mira.pipeline import dataset
 
 
 def write_descriptor(folder: Path, name: str, values: dict) -> Path:

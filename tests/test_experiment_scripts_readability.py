@@ -11,7 +11,7 @@ import pytest
 
 from scripts import capture_classifier_frames, compare, profile, train_detector_kaggle
 from scripts.build_balanced_dataset import Record
-from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
+from mira.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 
 try:  # scripts/run_exp020.py is a local-only workflow (gitignored), so CI does not have it.
     from scripts import run_exp020

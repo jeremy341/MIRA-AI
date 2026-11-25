@@ -5,9 +5,9 @@ import pytest
 from fastapi import HTTPException, Request
 from PIL import Image
 
-from src.dashboard.backend.camera_service import CameraService
-from src.dashboard.backend.main import camera_service, detect_image
-from src.dashboard.backend.models import ModelConfig
+from mira.dashboard.backend.camera_service import CameraService
+from mira.dashboard.backend.main import camera_service, detect_image
+from mira.dashboard.backend.models import ModelConfig
 
 
 @pytest.fixture

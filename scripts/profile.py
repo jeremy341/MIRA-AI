@@ -16,8 +16,8 @@ if str(_ROOT_DIR) not in sys.path:
 
 import numpy as np
 
-from src.config import ROOT_DIR
-from src.pipeline.models import ModelRegistry
+from mira.config import ROOT_DIR
+from mira.pipeline.models import ModelRegistry
 
 try:
     import torch

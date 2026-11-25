@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.exceptions import ConfigError
-from src.pipeline.strategies import TrainConfig, YOLOStrategy
-from src.cli.train import _apply_train_argument_overrides
+from mira.exceptions import ConfigError
+from mira.pipeline.strategies import TrainConfig, YOLOStrategy
+from mira.cli.train import _apply_train_argument_overrides
 from scripts.generate_docker import (
     _build_training_params,
     generate_docker_compose,
@@ -108,9 +108,9 @@ def test_yolo_strategy_preserves_supported_extra_arguments(monkeypatch, tmp_path
             return SimpleNamespace(box=SimpleNamespace(map50=0.6, map=0.4))
 
     monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=FakeYOLO))
-    monkeypatch.setattr("src.pipeline.strategies.serialize_config", lambda *args: None)
-    monkeypatch.setattr("src.pipeline.strategies.serialize_result", lambda *args: None)
-    monkeypatch.setattr("src.pipeline.strategies.experiment_metadata", lambda **kwargs: {})
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_config", lambda *args: None)
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_result", lambda *args: None)
+    monkeypatch.setattr("mira.pipeline.strategies.experiment_metadata", lambda **kwargs: {})
     config = TrainConfig(
         model="model.pt",
         project=str(tmp_path),
@@ -191,14 +191,14 @@ def test_classifier_strategy_preserves_split_model_and_result_artifacts(monkeypa
     )
     fake_tensorflow.keras = SimpleNamespace(**vars(fake_keras), utils=fake_tensorflow.keras.utils)
     monkeypatch.setitem(sys.modules, "tensorflow", fake_tensorflow)
-    monkeypatch.setattr("src.pipeline.strategies.MODELS_DIR", tmp_path / "models")
-    monkeypatch.setattr("src.pipeline.strategies.serialize_config", lambda *args: calls["serialized"].append(args))
-    monkeypatch.setattr("src.pipeline.strategies.serialize_result", lambda *args: calls["serialized"].append(args))
-    monkeypatch.setattr("src.pipeline.strategies.experiment_metadata", lambda **kwargs: {"command": kwargs["command"]})
+    monkeypatch.setattr("mira.pipeline.strategies.MODELS_DIR", tmp_path / "models")
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_config", lambda *args: calls["serialized"].append(args))
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_result", lambda *args: calls["serialized"].append(args))
+    monkeypatch.setattr("mira.pipeline.strategies.experiment_metadata", lambda **kwargs: {"command": kwargs["command"]})
     config = TrainConfig(name="classifier", data_dir=str(tmp_path), project=str(tmp_path), epochs=2, imgsz=224)
     config.extra.update({"base_model": "mobilenetv2", "fine_tune": True})
 
-    from src.pipeline.strategies import ClassifierStrategy
+    from mira.pipeline.strategies import ClassifierStrategy
 
     result = ClassifierStrategy().train(config)
 

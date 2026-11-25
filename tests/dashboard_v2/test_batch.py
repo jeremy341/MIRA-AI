@@ -15,9 +15,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from src.dashboard.backend import v1
-from src.dashboard.backend.v1 import model_runner
-from src.dashboard.backend.v1.state import get_db
+from mira.dashboard.backend import v1
+from mira.dashboard.backend.v1 import model_runner
+from mira.dashboard.backend.v1.state import get_db
 
 
 class _Boxes:
@@ -137,8 +137,8 @@ def _wait_until(predicate, timeout: float = 5.0) -> bool:
 
 
 def test_video_batch_records_sampled_frames_metrics_and_cleans_temp_files(api_client, tmp_path, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
-    from src.dashboard.backend.v1 import batch_runner
+    from mira.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1 import batch_runner
 
     monkeypatch.setattr(batch.tempfile, "tempdir", str(tmp_path))
     event_recorder = _EventRecorder()
@@ -200,7 +200,7 @@ def test_video_validation_rejects_bad_model_type_and_undecodable_file(api_client
 
 
 def test_video_size_cap_rejects_upload_before_creating_a_session(api_client, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1.routers import batch
 
     monkeypatch.setattr(batch, "MAX_VIDEO_BYTES", 8)
     response = api_client.post(
@@ -213,8 +213,8 @@ def test_video_size_cap_rejects_upload_before_creating_a_session(api_client, mon
 
 
 def test_video_cancel_marks_session_completed_and_finishes_job_as_cancelled(api_client, tmp_path, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
-    from src.dashboard.backend.v1 import batch_runner
+    from mira.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1 import batch_runner
 
     started, release = threading.Event(), threading.Event()
     model_runner.set_model_factory(lambda path, task: _BlockingModel(started, release))
@@ -260,7 +260,7 @@ def test_video_cancel_marks_session_completed_and_finishes_job_as_cancelled(api_
 
 
 def test_video_failure_marks_session_failed_and_removes_temp_file(api_client, tmp_path, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1.routers import batch
 
     model_runner.set_model_factory(lambda path, task: _FailingModel())
     monkeypatch.setattr(batch.tempfile, "tempdir", str(tmp_path))
@@ -281,7 +281,7 @@ def test_video_failure_marks_session_failed_and_removes_temp_file(api_client, tm
 
 
 def test_multipart_image_batch_persists_rows_and_cleans_temp_files(api_client, tmp_path, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1.routers import batch
 
     monkeypatch.setattr(batch.tempfile, "tempdir", str(tmp_path))
     response = api_client.post(
@@ -387,7 +387,7 @@ def test_directory_batch_recurses_into_real_subfolders(api_client, tmp_path):
 
 
 def test_directory_validation_rejects_non_directory_and_file_limit(api_client, tmp_path, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1.routers import batch
 
     not_directory = api_client.post(
         "/api/v1/batch/images",
@@ -408,7 +408,7 @@ def test_directory_validation_rejects_non_directory_and_file_limit(api_client, t
 
 
 def test_image_upload_rejects_mode_mixing_type_and_size_caps(api_client, monkeypatch):
-    from src.dashboard.backend.v1.routers import batch
+    from mira.dashboard.backend.v1.routers import batch
 
     mixed = api_client.post(
         "/api/v1/batch/images",
@@ -466,7 +466,7 @@ def test_image_validation_rejects_bad_model_invalid_confidence_and_bad_content(a
 
 
 def test_image_upload_rejects_images_over_16_megapixels(api_client, monkeypatch):
-    from src.dashboard.backend.v1 import batch_runner
+    from mira.dashboard.backend.v1 import batch_runner
 
     monkeypatch.setattr(batch_runner, "MAX_IMAGE_PIXELS", 100)
     response = api_client.post(

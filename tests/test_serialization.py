@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import yaml
 
-from src.serialization import (
+from mira.serialization import (
     CURRENT_SCHEMA_VERSION,
     ExperimentRecord,
     _MiraEncoder,
@@ -242,8 +242,8 @@ def test_experiment_record_to_dict():
 
 
 def test_experiment_metadata_auto_detects_git_sha():
-    with patch("src.serialization._detect_git_sha", return_value="abc123"):
-        with patch("src.serialization._has_uncommitted_changes", return_value=False):
+    with patch("mira.serialization._detect_git_sha", return_value="abc123"):
+        with patch("mira.serialization._has_uncommitted_changes", return_value=False):
             record = experiment_metadata("train", {"epochs": 10})
             assert record.git_sha == "abc123"
             assert record.uncommitted_changes is False

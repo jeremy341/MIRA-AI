@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend import main
+from mira.dashboard.backend import main
 
 
 def test_root_serves_built_ui_when_available(tmp_path, monkeypatch):

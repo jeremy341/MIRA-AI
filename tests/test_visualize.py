@@ -54,7 +54,7 @@ def _make_mock_results(boxes_list, names=None):
 
 
 def test_draw_boxes_no_detections_returns_frame_unchanged(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     results = _make_mock_results([])
     result = draw_boxes(sample_frame, results, conf_threshold=0.3)
@@ -62,7 +62,7 @@ def test_draw_boxes_no_detections_returns_frame_unchanged(sample_frame):
 
 
 def test_draw_boxes_below_threshold_no_boxes_drawn(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     low_conf_box = _make_mock_box(0.1, [10.0, 10.0, 50.0, 50.0], 0)
     results = _make_mock_results([low_conf_box], names={0: "glass"})
@@ -72,7 +72,7 @@ def test_draw_boxes_below_threshold_no_boxes_drawn(sample_frame):
 
 
 def test_draw_boxes_above_threshold_draws_rectangle(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     box = _make_mock_box(0.85, [10.0, 10.0, 50.0, 50.0], 2)
     results = _make_mock_results([box])
@@ -82,7 +82,7 @@ def test_draw_boxes_above_threshold_draws_rectangle(sample_frame):
 
 
 def test_draw_boxes_clips_to_frame_bounds(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     overflow_box = _make_mock_box(0.9, [-10.0, -10.0, 110.0, 110.0], 1)
     results = _make_mock_results([overflow_box], names={1: "metal"})
@@ -92,7 +92,7 @@ def test_draw_boxes_clips_to_frame_bounds(sample_frame):
 
 
 def test_draw_boxes_multiple_detections(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     box1 = _make_mock_box(0.7, [5.0, 5.0, 30.0, 30.0], 0)
     box2 = _make_mock_box(0.6, [60.0, 60.0, 90.0, 90.0], 3)
@@ -104,7 +104,7 @@ def test_draw_boxes_multiple_detections(sample_frame):
 
 def test_draw_boxes_reject_tier_uncertain(sample_frame):
     # Detection between the thresholds draws a yellow uncertain label.
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     box = _make_mock_box(0.40, [10.0, 10.0, 50.0, 50.0], 0)
     results = _make_mock_results([box], names={0: "glass"})
@@ -115,7 +115,7 @@ def test_draw_boxes_reject_tier_uncertain(sample_frame):
 
 def test_draw_boxes_reject_tier_confident(sample_frame):
     # Detection above reject_threshold draws green labeled box.
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     box = _make_mock_box(0.90, [10.0, 10.0, 50.0, 50.0], 2)
     results = _make_mock_results([box], names={2: "paper"})
@@ -125,7 +125,7 @@ def test_draw_boxes_reject_tier_confident(sample_frame):
 
 
 def test_draw_boxes_below_conf_threshold_not_drawn(sample_frame):
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     box = _make_mock_box(0.10, [10.0, 10.0, 50.0, 50.0], 4)
     results = _make_mock_results([box], names={4: "trash"})
@@ -136,7 +136,7 @@ def test_draw_boxes_below_conf_threshold_not_drawn(sample_frame):
 
 def test_draw_boxes_empty_results(sample_frame):
     # Empty results list returns frame unchanged.
-    from src.visualize import draw_boxes
+    from mira.visualize import draw_boxes
 
     results = MagicMock()
     results.__len__.return_value = 0

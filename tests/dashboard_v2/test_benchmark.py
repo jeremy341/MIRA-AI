@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 import pytest
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend.main import app, websocket_handler
-from src.dashboard.backend.v1.routers import benchmark as benchmark_router
-from src.dashboard.backend.v1.state import get_db, get_jobs
-from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
+from mira.dashboard.backend.main import app, websocket_handler
+from mira.dashboard.backend.v1.routers import benchmark as benchmark_router
+from mira.dashboard.backend.v1.state import get_db, get_jobs
+from mira.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 
 
 @dataclass
