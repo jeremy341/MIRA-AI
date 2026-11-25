@@ -2,7 +2,7 @@
  * Hash routes: #/detect (default), #/sessions, #/sessions/<id>, #/models, #/analytics, #/settings.
  * Pure helpers here; the reactive wrapper is in stores/router.svelte.ts.
  */
-export const ROUTES = ['detect', 'sessions', 'models', 'analytics', 'settings'] as const;
+export const ROUTES = ['detect', 'sessions', 'models', 'sorting', 'analytics', 'settings'] as const;
 export type RouteName = (typeof ROUTES)[number];
 
 export const DEFAULT_ROUTE: RouteName = 'detect';
@@ -11,6 +11,7 @@ export const ROUTE_TITLES: Record<RouteName, string> = {
   detect: 'Detect',
   sessions: 'Sessions',
   models: 'Models',
+  sorting: 'Sorting',
   analytics: 'Analytics',
   settings: 'Settings',
 };

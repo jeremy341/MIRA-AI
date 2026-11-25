@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_ROUTE, parseLocation, parseRoute, routeHref } from './router';
 
 describe('parseLocation', () => {
+  it('routes sorting between models and analytics', () => {
+    expect(parseLocation('#/sorting')).toEqual({ name: 'sorting', id: null, known: true });
+    expect(routeHref('sorting')).toBe('#/sorting');
+  });
+
   it('reads a plain route with no id', () => {
     expect(parseLocation('#/models')).toEqual({ name: 'models', id: null, known: true });
   });

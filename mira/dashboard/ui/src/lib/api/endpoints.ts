@@ -1,3 +1,4 @@
+import type { SortPolicy, SortStatus, SortReplay, SortDecision } from './sorting';
 /**
  * Typed endpoints. Every legacy `/api/*` route and every `/api/v1` route in CONTRACT section 7.
  * Paths are relative to the app origin; the dev proxy and FastAPI both serve them there.
@@ -125,6 +126,15 @@ export function createEndpoints(http: HttpClient) {
   };
 
   const v1 = {
+    getSortingPolicy: () => get<SortPolicy>('/api/v1/sorting/policy'),
+    getSortingDefault: () => get<SortPolicy>('/api/v1/sorting/policy/default'),
+    saveSortingPolicy: (policy: SortPolicy) => http.request<SortPolicy>('/api/v1/sorting/policy', { method: 'PUT', json: policy }),
+    getSortingStatus: () => get<SortStatus>('/api/v1/sorting/status'),
+    startSorting: () => post<SortStatus>('/api/v1/sorting/start', { driver: 'simulated' }),
+    stopSorting: () => post<SortStatus>('/api/v1/sorting/stop'),
+    replaySorting: (session_id: string, policy?: SortPolicy) => post<SortReplay>('/api/v1/sorting/replay', { session_id, policy }),
+    listSortingDecisions: (limit = 100, offset = 0) => get<{ decisions: SortDecision[]; total: number }>('/api/v1/sorting/decisions', { limit, offset }),
+
     // Sessions (CONTRACT 7, Sessions)
     listSessions: (params: SessionListParams = {}) =>
       get<SessionListResponse>(

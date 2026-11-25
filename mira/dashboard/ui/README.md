@@ -35,6 +35,7 @@ corepack pnpm test         # Vitest
 | `#/sessions` | Sessions | Newest first list with Live and status badges, load more, and the Import panel (video, images or a folder). |
 | `#/sessions/<id>` | Session detail | Totals, class bars, export (CSV, JSON, HTML report), rename and notes, delete with confirmation, replay. |
 | `#/models` | Models | **Compare**: two to four models on one image, annotated results, winner hint, past comparisons. **Benchmark**: a run with live progress, results table, per-class details, errors, past runs. |
+| `#/sorting` | Sorting | Live sorting, policy editing, and recorded session replay. |
 | `#/analytics` | Analytics | Session charts (objects over time, class mix), hardware (current tiles, 15 min to 24 h history), sorting arm (no-robot banner, accuracy, simulated test sort, event log with feedback). |
 | `#/settings` | Settings | Camera and model settings with inline validation. |
 
@@ -95,6 +96,7 @@ corepack pnpm test         # Vitest
   to drift. Benchmark results appear model by model. Import sessions fill up as the job moves. Cancel works.
 - **Compare** results carry annotated JPEGs drawn on a canvas (the browser draws the boxes). The stored record has no
   images, as on the server.
+- **Sorting.** Start a stream in Detect, then start simulated sorting. Decisions arrive once per second; policy edits and session replay run in memory. Replay is a mock approximation and is not the sorting engine.
 - **Arm.** A simulated sort completes about 1.2 seconds after the request and arrives on the events socket.
 - **Events socket.** `/ws/v1/events` sends the hello and pings, job progress and completion, session start and stop,
   arm events, and a hardware sample every 5 seconds. The clock ticks once a second.

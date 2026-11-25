@@ -460,3 +460,24 @@ describe('benchmark result builder', () => {
     expect(benchmarkResultFor('a.pt').map50).not.toBe(benchmarkResultFor('b.pt').map50);
   });
 });
+
+describe('sorting mock', () => {
+  beforeEach(() => resetMockState());
+  it('enforces the stream prerequisite and emits live events', async () => {
+    expect((await call('POST', '/api/v1/sorting/start', { json: { driver: 'simulated' } })).status).toBe(409);
+    state.streaming = true;
+    const events = await captureEvents(async () => {
+      expect((await call('POST', '/api/v1/sorting/start', { json: { driver: 'simulated' } })).status).toBe(200);
+      tickMock(Date.now() + 1100);
+      expect((await call('PUT', '/api/v1/sorting/policy', { json: {} })).status).toBe(409);
+      expect((await call('POST', '/api/v1/sorting/stop')).status).toBe(200);
+    });
+    expect(events.map(event => event.type)).toEqual(expect.arrayContaining(['sorting_state', 'sorting_decision', 'sorting_command']));
+    expect(state.sortingDecisions).toHaveLength(1);
+  });
+  it('rejects invalid policies and missing frame sizes for line replay', async () => {
+    expect((await call('PUT', '/api/v1/sorting/policy', { json: { min_frames: 0 } })).status).toBe(422);
+    const response = await call('POST', '/api/v1/sorting/replay', { json: { session_id: state.sessions[0].id, policy: { ...state.sortingPolicy, trigger: 'line' } } });
+    expect(response.status).toBe(422);
+  });
+});
