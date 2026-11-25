@@ -213,8 +213,12 @@ def test_tracker_keeps_ids_and_does_not_mix_classes():
     assert [d.track_id for d in first] == [1, 2]
     assert [d.track_id for d in second] == [2, 1]
     assert tracker.hits(1) == 2
-    swapped = tracker.update([Detection(3, "plastic", 0.9, (1, 0, 11, 10))])  # same place, other class: new track
-    assert swapped[0].track_id == 3
+    # the class does not matter by default, so a label that flips keeps the track; class_aware=True separates them
+    flipped = tracker.update([Detection(3, "plastic", 0.9, (1, 0, 11, 10))])
+    assert flipped[0].track_id == 1
+    strict = IouTracker(class_aware=True)
+    strict.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])
+    assert strict.update([Detection(3, "plastic", 0.9, (0, 0, 10, 10))])[0].track_id == 2
     tracker.reset()
     assert tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0].track_id == 1
 

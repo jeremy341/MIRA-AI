@@ -1,6 +1,8 @@
 """A small, dependency-free tracker: it gives the same object the same id from frame to frame.
 
-Boxes are matched to existing tracks by overlap (IoU), best match first, and only within the same class. A track
+Boxes are matched to existing tracks by overlap (IoU), best match first. By default the class does not matter, so an
+object whose label flips between frames (plastic, then glass) stays one track and its class is decided by vote later;
+pass `class_aware=True` to match only within the same class. A track
 that is not seen for `max_age` frames is dropped. This is enough for a conveyor or a table where objects move
 slowly between frames; it is not meant to follow fast, crossing or occluded objects.
 """
@@ -30,9 +32,10 @@ class _Track:
 
 
 class IouTracker:
-    def __init__(self, iou_threshold: float = 0.3, max_age: int = 5):
+    def __init__(self, iou_threshold: float = 0.3, max_age: int = 5, class_aware: bool = False):
         self.iou_threshold = iou_threshold
         self.max_age = max_age
+        self.class_aware = class_aware
         self._tracks: list[_Track] = []
         self._next_id = 1
 
@@ -47,7 +50,7 @@ class IouTracker:
                 (iou(track.box, detection.box), track_index, detection_index)
                 for track_index, track in enumerate(self._tracks)
                 for detection_index, detection in enumerate(detections)
-                if track.class_id == detection.class_id
+                if not self.class_aware or track.class_id == detection.class_id
             ),
             reverse=True,
         )
