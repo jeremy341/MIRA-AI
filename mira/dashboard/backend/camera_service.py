@@ -64,6 +64,7 @@ class CameraService:
         self.on_metrics = None
         self.on_status_change = None
         self.on_frame = None
+        self.on_processed_frame = None
         self._result_processor = ResultProcessor(lambda class_id: self._class_id_to_name(class_id))
 
     def _update_status_locked(self, status: SystemStatus, message: str):
