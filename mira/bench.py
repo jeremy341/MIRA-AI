@@ -409,7 +409,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append(f"- Skipped {item['name']}: {item['reason']}")
     if report.get("models") or report.get("skipped_models"):
         lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def render_text(report: dict[str, Any]) -> str:

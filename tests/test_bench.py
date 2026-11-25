@@ -232,6 +232,7 @@ def test_benchmark_report_serialization_and_markdown_table(tmp_path):
     assert "P95" in markdown
     assert "mira_exp019.onnx" in render_markdown(report)
     assert "say nothing about accuracy" in markdown
+    assert markdown.endswith("\n") and not markdown.endswith("\n\n")
     console_table = render_table(report)
     assert max(map(len, console_table.splitlines())) <= 100
     assert "8.00" in console_table
