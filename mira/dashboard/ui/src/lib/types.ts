@@ -541,7 +541,10 @@ export type EventType =
   | 'job_finished'
   | 'arm_event'
   | 'hardware_sample'
-  | 'detection_batch';
+  | 'detection_batch'
+  | 'sorting_decision'
+  | 'sorting_command'
+  | 'sorting_state';
 
 export interface HelloEvent {
   type: 'hello';
