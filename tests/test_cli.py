@@ -30,6 +30,7 @@ EXPECTED_COMMANDS = {
     "datasets",
     "validate",
     "doctor",
+    "bench",
     "config",
     "models",
     "experiments",
@@ -59,6 +60,7 @@ def test_command_registration_order_is_stable():
     assert list(get_commands()) == [
         "detect",
         "pull",
+        "bench",
         "sort",
         "train",
         "export",
