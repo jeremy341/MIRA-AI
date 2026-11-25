@@ -4,7 +4,7 @@ import time
 import warnings
 from collections import deque
 from types import TracebackType
-from typing import Self
+from typing import Any, Self
 
 import cv2
 
@@ -23,6 +23,8 @@ from .exceptions import CameraError, ConfigError, ModelError, missing_extra_mess
 from .hardware import USBCamera
 from .logger import logger
 from .visualize import draw_boxes
+
+YOLO: Any = None
 
 
 class InferenceEngine:
@@ -83,14 +85,16 @@ class InferenceEngine:
         self._log_available_models(available)
         self._validate_model(available)
 
-        try:
-            from ultralytics import YOLO
-        except ImportError:
-            raise ModelError(missing_extra_message("torch", "The live command")) from None
+        model_class = YOLO
+        if model_class is None:
+            try:
+                from ultralytics import YOLO as model_class
+            except ImportError:
+                raise ModelError(missing_extra_message("torch", "The live command")) from None
 
         task_type = "detect"
         try:
-            self.model = YOLO(str(self.model_path), task=task_type)
+            self.model = model_class(str(self.model_path), task=task_type)
         except Exception as e:
             raise RuntimeError(f"Failed to load model {self.model_name}: {e}") from e
 
