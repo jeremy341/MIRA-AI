@@ -13,7 +13,7 @@ def test_optional_extra_import_failure_is_a_warning_with_exact_install_hint():
     from mira.cli import system
 
     def blocked_import(name):
-        if name == "tensorflow":
+        if name == "torch":
             raise ImportError("blocked for test")
         return object()
 

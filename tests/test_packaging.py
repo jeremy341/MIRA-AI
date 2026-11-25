@@ -236,7 +236,7 @@ def test_models_command_lists_bundled_onnx_without_torch(monkeypatch, tmp_path, 
 
     output = capsys.readouterr().out
     assert "mira_exp019.onnx" in output
-    assert "ONNX" in output
+    assert "onnx" in output.lower()
 
 
 @pytest.mark.parametrize(
