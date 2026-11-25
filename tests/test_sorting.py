@@ -55,19 +55,39 @@ def test_default_policy_maps_every_class_to_its_own_bin():
 
 def test_policy_validation_lists_every_problem():
     with pytest.raises(ConfigError) as info:
-        SortPolicy(bins={"banana": "x"}, min_confidence=2, min_frames=0, trigger="magic", zone=(0.5, 0.5, 0.2, 0.9))
+        SortPolicy(
+            bins={"banana": "x"},
+            min_confidence=2,
+            min_frames=0,
+            trigger="magic",
+            zone=(0.5, 0.5, 0.2, 0.9),
+            fragment_merge_window_frames=-1,
+        )
     message = str(info.value)
-    for fragment in ("unknown class 'banana'", "min_confidence", "min_frames", "trigger", "zone"):
+    for fragment in (
+        "unknown class 'banana'",
+        "min_confidence",
+        "min_frames",
+        "trigger",
+        "zone",
+        "fragment_merge_window_frames",
+    ):
         assert fragment in message
+    with pytest.raises(ConfigError, match="fragment_merge_window_frames must be a non-negative integer"):
+        SortPolicy(fragment_merge_window_frames=1.5)
 
 
 def test_policy_loads_from_yaml_and_the_shipped_example_is_valid(tmp_path):
     shipped = Path(mira.__file__).parent / "assets" / "sorting_policy.yaml"
     assert SortPolicy.from_yaml(shipped) == SortPolicy()
     custom = tmp_path / "p.yaml"
-    custom.write_text("min_frames: 5\ntrigger: zone\nzone: [0, 0, 0.5, 0.5]\nbins: {glass: left}\n", encoding="utf-8")
+    custom.write_text(
+        "min_frames: 5\ntrigger: zone\nzone: [0, 0, 0.5, 0.5]\nfragment_merge_window_frames: 12\nbins: {glass: left}\n",
+        encoding="utf-8",
+    )
     policy = SortPolicy.from_yaml(custom)
     assert (policy.min_frames, policy.zone, policy.bins) == (5, (0.0, 0.0, 0.5, 0.5), {"glass": "left"})
+    assert policy.fragment_merge_window_frames == 12
     assert SortPolicy.from_dict(policy.to_dict()) == policy
     custom.write_text("nonsense: 1\n", encoding="utf-8")
     with pytest.raises(ConfigError):
@@ -88,6 +108,63 @@ def test_an_object_is_decided_once_after_min_frames():
     assert (decision.class_name, decision.bin, decision.rejected, decision.frame_index) == ("glass", "bin_1", False, 2)
     assert [c.bin for c in driver.sent] == ["bin_1"]
     assert engine.stats.decisions == 1 and engine.stats.per_bin == {"bin_1": 1}
+
+
+def test_a_fragment_of_a_decided_track_inherits_its_identity():
+    events = []
+    engine = SortingEngine(
+        SortPolicy(min_frames=2, fragment_merge_window_frames=5),
+        SimulatedDriver(),
+        events.append,
+    )
+    first = Detection(0, "glass", 0.9, (40.0, 10.0, 70.0, 40.0), track_id=10)
+    second = Detection(0, "glass", 0.9, (50.0, 10.0, 80.0, 40.0), track_id=10)
+    fragment = Detection(0, "glass", 0.9, (70.0, 10.0, 100.0, 40.0), track_id=11)
+
+    engine.process(Result([first], (H, W), frame_index=0))
+    engine.process(Result([second], (H, W), frame_index=1))
+    engine.process(Result([], (H, W), frame_index=2))
+    engine.process(Result([fragment], (H, W), frame_index=3))
+    engine.process(Result([fragment], (H, W), frame_index=4))
+    engine.finish()
+
+    assert [decision.track_id for decision in engine.decisions] == [10]
+    assert engine.stats.merged_tracks == 1
+    assert [event["type"] for event in events].count("merged") == 1
+
+
+def test_internal_tracker_ages_empty_frames_before_merging_a_fragment():
+    engine = SortingEngine(
+        SortPolicy(min_frames=2, max_age=1, fragment_merge_window_frames=8),
+        SimulatedDriver(),
+    )
+    first = Detection(0, "glass", 0.9, (40.0, 10.0, 70.0, 40.0))
+    second = Detection(0, "glass", 0.9, (50.0, 10.0, 80.0, 40.0))
+    fragment = Detection(0, "glass", 0.9, (120.0, 10.0, 150.0, 40.0))
+
+    engine.process(Result([first], (H, W), frame_index=0))
+    engine.process(Result([second], (H, W), frame_index=1))
+    for index in range(2, 8):
+        engine.process(Result([], (H, W), frame_index=index))
+    engine.process(Result([fragment], (H, W), frame_index=8))
+
+    assert [decision.track_id for decision in engine.decisions] == [1]
+    assert engine.stats.merged_tracks == 1
+
+
+def test_fragment_merge_window_expires():
+    events = []
+    engine = SortingEngine(SortPolicy(min_frames=1, fragment_merge_window_frames=2), on_event=events.append)
+    original = Detection(0, "glass", 0.9, (10.0, 10.0, 40.0, 40.0), track_id=10)
+    distant = Detection(0, "glass", 0.9, (10.0, 10.0, 40.0, 40.0), track_id=11)
+    engine.process(Result([original], (H, W), frame_index=0))
+    engine.process(Result([], (H, W), frame_index=1))
+    engine.process(Result([], (H, W), frame_index=2))
+    engine.process(Result([], (H, W), frame_index=3))
+    engine.process(Result([distant], (H, W), frame_index=4))
+
+    assert engine.stats.merged_tracks == 0
+    assert [event["type"] for event in events].count("merged") == 0
 
 
 def test_flicker_is_ignored_and_counted_as_undecided():
@@ -233,6 +310,7 @@ def test_stats_round_trip_to_json():
     run(engine, [[GLASS]] * 2)
     data = json.loads(json.dumps(engine.stats.to_dict()))
     assert data["decisions"] == 1 and data["per_class"] == {"glass": 1} and data["frames"] == 2
+    assert data["merged_tracks"] == 0
 
 
 # --- drivers --------------------------------------------------------------------------------------------------

@@ -39,3 +39,7 @@ max_queue: 5
 
 # An object that is not seen for this many frames is forgotten.
 max_age: 5
+
+# A new track with a consistent predicted position and motion can inherit a recent object's identity for this long.
+# This prevents a brief tracking break from producing a second decision for the same physical object.
+fragment_merge_window_frames: 10

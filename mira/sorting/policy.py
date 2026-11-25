@@ -48,6 +48,8 @@ class SortPolicy:
     max_queue: int = 5
     #: Frames after which an object that has not been seen is forgotten.
     max_age: int = 5
+    #: Frames in which a new track can inherit the identity of a recently lost or decided object.
+    fragment_merge_window_frames: int = 10
 
     def __post_init__(self) -> None:
         self.validate()
@@ -68,6 +70,12 @@ class SortPolicy:
         for key in ("min_gap_frames", "max_queue", "max_age"):
             if getattr(self, key) < 0:
                 problems.append(f"{key} must be 0 or more")
+        if (
+            isinstance(self.fragment_merge_window_frames, bool)
+            or not isinstance(self.fragment_merge_window_frames, int)
+            or self.fragment_merge_window_frames < 0
+        ):
+            problems.append("fragment_merge_window_frames must be a non-negative integer")
         if self.trigger not in TRIGGERS:
             problems.append(f"trigger must be one of {', '.join(TRIGGERS)}")
         if self.line_axis not in ("x", "y"):

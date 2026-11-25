@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from math import hypot
 from typing import Any
 
 from ..results import Detection, Result
@@ -54,6 +55,9 @@ class _Track:
     counts: dict[str, int] = field(default_factory=dict)
     center: tuple[float, float] | None = None  # fractions of the image
     previous_center: tuple[float, float] | None = None
+    center_velocity: tuple[float, float] = (0.0, 0.0)  # fractions of image size per frame
+    box_diagonal: float = 0.0  # normalized to image dimensions
+    tracker_id: int | None = None
     crossed: bool = False
     decided: bool = False
 
@@ -69,6 +73,7 @@ class SortingStats:
     dropped: int = 0
     undecided_tracks: int = 0
     frames: int = 0
+    merged_tracks: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -81,6 +86,7 @@ class SortingStats:
             "commands_failed": self.commands_failed,
             "dropped": self.dropped,
             "undecided_tracks": self.undecided_tracks,
+            "merged_tracks": self.merged_tracks,
         }
 
 
@@ -96,6 +102,7 @@ class SortingEngine:
         self.decisions: list[Decision] = []
         self._tracker = IouTracker(max_age=policy.max_age)
         self._tracks: dict[int, _Track] = {}
+        self._aliases: dict[int, int] = {}
         self._queue: deque[tuple[Decision, Command]] = deque()
         self._last_command_frame: int | None = None
 
@@ -111,15 +118,45 @@ class SortingEngine:
         self.stats.frames += 1
         height, width = result.image_shape
         detections = self._usable(result.detections, height * width)
-        if any(d.track_id is None for d in detections):
+        if not detections or any(d.track_id is None for d in detections):
             detections = self._tracker.update(detections)
+
+        present_track_ids = {
+            self._canonical_track_id(detection.track_id) for detection in detections if detection.track_id is not None
+        }
 
         made: list[Decision] = []
         for detection in detections:
-            track = self._tracks.setdefault(detection.track_id or 0, _Track(index, index))
+            track_id = detection.track_id or 0
+            canonical_id = self._canonical_track_id(track_id)
+            track = self._tracks.get(canonical_id)
+            if track is None:
+                inherited_id = self._find_fragment_identity(
+                    detection,
+                    index,
+                    width,
+                    height,
+                    present_track_ids,
+                )
+                if inherited_id is not None:
+                    canonical_id = inherited_id
+                    self._aliases[track_id] = canonical_id
+                    self.stats.merged_tracks += 1
+                    track = self._tracks[canonical_id]
+                    track.tracker_id = track_id
+                    self._emit(
+                        {
+                            "type": "merged",
+                            "track_id": track_id,
+                            "merged_into": canonical_id,
+                            "frame_index": index,
+                        }
+                    )
+            if track is None:
+                track = self._tracks.setdefault(canonical_id, _Track(index, index, tracker_id=track_id))
             self._observe(track, detection, width, height, index)
             if not track.decided and self._ready(track):
-                decision = self._decide(detection.track_id or 0, track, index)
+                decision = self._decide(canonical_id, track, index)
                 track.decided = True
                 made.append(decision)
                 self._record(decision, index)
@@ -145,13 +182,25 @@ class SortingEngine:
         return [d for d in detections if d.area >= floor]
 
     def _observe(self, track: _Track, detection: Detection, width: int, height: int, index: int) -> None:
-        track.last_frame = index
+        elapsed = index - track.last_frame
         track.frames += 1
         track.votes[detection.class_name] = track.votes.get(detection.class_name, 0.0) + detection.confidence
         track.counts[detection.class_name] = track.counts.get(detection.class_name, 0) + 1
         cx, cy = detection.center
         track.previous_center = track.center
         track.center = (cx / width, cy / height)
+        if track.previous_center is not None and elapsed > 0:
+            measured = (
+                (track.center[0] - track.previous_center[0]) / elapsed,
+                (track.center[1] - track.previous_center[1]) / elapsed,
+            )
+            track.center_velocity = (
+                0.35 * track.center_velocity[0] + 0.65 * measured[0],
+                0.35 * track.center_velocity[1] + 0.65 * measured[1],
+            )
+        track.box_diagonal = hypot(detection.width / width, detection.height / height)
+        track.tracker_id = detection.track_id
+        track.last_frame = index
         if self.policy.trigger == "line" and not track.crossed and track.previous_center is not None:
             axis = 1 if self.policy.line_axis == "y" else 0
             before, now = track.previous_center[axis], track.center[axis]
@@ -160,6 +209,64 @@ class SortingEngine:
             up = before > line >= now
             direction = self.policy.line_direction
             track.crossed = (down or up) if direction == "any" else down if direction == "positive" else up
+
+    def _canonical_track_id(self, track_id: int | None) -> int:
+        canonical = track_id or 0
+        while canonical in self._aliases:
+            canonical = self._aliases[canonical]
+        return canonical
+
+    def _find_fragment_identity(
+        self,
+        detection: Detection,
+        index: int,
+        width: int,
+        height: int,
+        present_track_ids: set[int],
+    ) -> int | None:
+        window = self.policy.fragment_merge_window_frames
+        if window == 0:
+            return None
+        cx, cy = detection.center
+        center = (cx / width, cy / height)
+        diagonal = hypot(detection.width / width, detection.height / height)
+        candidates: list[tuple[float, int, int]] = []
+        for track_id, track in self._tracks.items():
+            if track_id in present_track_ids or track.center is None:
+                continue
+            elapsed = index - track.last_frame
+            if elapsed < 1 or elapsed > window:
+                continue
+            predicted_box = self._tracker.predicted_box(track.tracker_id or track_id)
+            if predicted_box is None:
+                predicted = (
+                    track.center[0] + track.center_velocity[0] * elapsed,
+                    track.center[1] + track.center_velocity[1] * elapsed,
+                )
+            else:
+                predicted = (
+                    ((predicted_box[0] + predicted_box[2]) / 2) / width,
+                    ((predicted_box[1] + predicted_box[3]) / 2) / height,
+                )
+            distance = hypot(center[0] - predicted[0], center[1] - predicted[1])
+            tolerance = max(0.025, max(track.box_diagonal, diagonal) * 0.75)
+            if distance > tolerance or not self._motion_is_compatible(track, center, elapsed, tolerance):
+                continue
+            candidates.append((distance / tolerance, -track.last_frame, track_id))
+        return min(candidates)[2] if candidates else None
+
+    @staticmethod
+    def _motion_is_compatible(track: _Track, center: tuple[float, float], elapsed: int, tolerance: float) -> bool:
+        assert track.center is not None
+        movement = (center[0] - track.center[0], center[1] - track.center[1])
+        movement_speed = hypot(*movement)
+        expected_speed = hypot(*track.center_velocity)
+        if expected_speed < 1e-6 or movement_speed <= tolerance * 0.35:
+            return True
+        dot = movement[0] * track.center_velocity[0] + movement[1] * track.center_velocity[1]
+        cosine = dot / (movement_speed * expected_speed)
+        ratio = movement_speed / (expected_speed * elapsed)
+        return cosine >= 0.35 and 0.25 <= ratio <= 3.5
 
     def _ready(self, track: _Track) -> bool:
         if track.frames < self.policy.min_frames:
@@ -250,13 +357,20 @@ class SortingEngine:
         )
 
     def _forget_old(self, index: int) -> None:
-        limit = self.policy.max_age + 1
+        limit = self.policy.max_age + self.policy.fragment_merge_window_frames
         stale = [tid for tid, track in self._tracks.items() if index - track.last_frame > limit]
         for track_id in stale:
             track = self._tracks[track_id]
             if not track.decided and track.frames >= self.policy.min_frames:
                 self.stats.undecided_tracks += 1
             del self._tracks[track_id]
+        if stale:
+            expired = set(stale)
+            self._aliases = {
+                alias: canonical
+                for alias, canonical in self._aliases.items()
+                if alias not in expired and canonical not in expired
+            }
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.on_event is not None:
