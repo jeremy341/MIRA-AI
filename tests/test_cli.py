@@ -21,6 +21,10 @@ def _parse(add_args_func, cmd_args):
 
 
 EXPECTED_COMMANDS = {
+    "collect",
+    "check-data",
+    "finetune",
+    "evaluate",
     "train",
     "export",
     "eval-yolo",
@@ -59,6 +63,10 @@ def test_command_registration_order_is_stable():
     assert list(get_commands()) == [
         "detect",
         "pull",
+        "collect",
+        "check-data",
+        "finetune",
+        "evaluate",
         "sort",
         "train",
         "export",
