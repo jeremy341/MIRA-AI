@@ -142,9 +142,10 @@ class GpioDriver:
     def __init__(self, pins: dict[str, int], pulse_s: float = 0.3, device_factory=None):
         if device_factory is None:
             try:
-                from gpiozero import DigitalOutputDevice as device_factory
+                import gpiozero
             except ImportError as exc:
                 raise RuntimeError("The GPIO driver needs gpiozero. Install it with: pip install gpiozero") from exc
+            device_factory = gpiozero.DigitalOutputDevice
         self.pulse_s = pulse_s
         self._devices = {bin_name: device_factory(pin) for bin_name, pin in pins.items()}
 
