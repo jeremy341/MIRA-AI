@@ -45,6 +45,8 @@ jobs:
           names = zipfile.ZipFile(wheel).namelist()
           assert any(n.endswith("frontend/dist/index.html") for n in names), "UI missing from wheel"
           assert any(n.endswith("v1/migrations/0001_core.sql") for n in names), "migrations missing from wheel"
+          assert "mira/assets/models/detection/mira_exp019.onnx" in names, "bundled ONNX model missing from wheel"
+          assert "mira/py.typed" in names, "py.typed marker missing from wheel"
           EOF
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
