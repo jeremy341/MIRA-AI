@@ -88,9 +88,10 @@ class InferenceEngine:
         model_class = YOLO
         if model_class is None:
             try:
-                from ultralytics import YOLO as model_class
+                from ultralytics import YOLO as _YOLO
             except ImportError:
                 raise ModelError(missing_extra_message("torch", "The live command")) from None
+            model_class = _YOLO
 
         task_type = "detect"
         try:
