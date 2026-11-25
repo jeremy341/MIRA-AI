@@ -1,0 +1,42 @@
+# Class-to-bin map. Unlisted classes use reject_bin.
+bins:
+  glass: bin_1
+  metal: bin_2
+  paper: bin_3
+  plastic: bin_4
+  trash: bin_5
+
+# Destination for low-confidence, inconsistent, or unmapped decisions.
+reject_bin: reject
+
+# Winning class mean confidence must be at least this value.
+min_confidence: 0.5
+
+# Winning class must hold at least this share of summed confidence votes.
+min_agreement: 0.6
+
+# Require this many observations of a tracked object before deciding.
+min_frames: 3
+
+# Ignore boxes smaller than this fraction of the full image area.
+min_area_fraction: 0.002
+
+# immediate: decide after min_frames; line: after crossing; zone: when inside the rectangle.
+trigger: immediate
+
+# For trigger=line: choose x or y, normalized line position, and crossing direction.
+line_axis: y
+line_position: 0.5
+line_direction: any
+
+# For trigger=zone: x1, y1, x2, y2 as fractions of image width and height.
+zone: [0.25, 0.25, 0.75, 0.75]
+
+# Minimum frame distance between commands. 0 means no pacing gap.
+min_gap_frames: 0
+
+# Maximum waiting decisions before the oldest waiting command is dropped.
+max_queue: 5
+
+# Forget a track after this many unobserved frames.
+max_age: 5
