@@ -24,6 +24,7 @@ class StreamingWorker:
         last_metrics_time = time.time()
         metrics_interval = 0.5
         consecutive_read_failures = 0
+        frame_index = 0
 
         with service._lock:
             config = service.model_config
@@ -93,6 +94,14 @@ class StreamingWorker:
                 inference_time = (time.perf_counter() - frame_start) * 1000
                 detections = service._process_results(results, confidence_threshold, reject_threshold)
                 service._update_performance_metrics(inference_time, results)
+
+                processed_frame_callback = service.on_processed_frame
+                if processed_frame_callback:
+                    try:
+                        processed_frame_callback(frame, detections, frame_index)
+                    except Exception as exc:
+                        logger.warning("Processed-frame callback error: %s", exc)
+                frame_index += 1
 
                 current_time = time.time()
                 if current_time - last_metrics_time >= metrics_interval:

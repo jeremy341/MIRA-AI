@@ -142,6 +142,25 @@ def _create_session(source: str, model_name: str, name: str | None, config: dict
     return session_id, started_at_ts
 
 
+def _record_frame_size(session_id: str, frame: np.ndarray) -> None:
+    """Store dimensions from the first decoded frame without dropping other batch settings."""
+    height, width = frame.shape[:2]
+    row = get_db().query_one("SELECT config_json FROM sessions WHERE id=?", (session_id,))
+    if row is None:
+        return
+    try:
+        config = json.loads(row["config_json"] or "{}")
+    except (TypeError, json.JSONDecodeError):
+        config = {}
+    if not isinstance(config, dict):
+        config = {}
+    if config.get("frame_width") and config.get("frame_height"):
+        return
+    config["frame_width"] = int(width)
+    config["frame_height"] = int(height)
+    get_db().execute("UPDATE sessions SET config_json=? WHERE id=?", (json.dumps(config), session_id))
+
+
 def _finish_session(session_id: str, status: str) -> None:
     ended_at_ts = time.time()
     cursor = get_db().execute(
@@ -217,6 +236,7 @@ def submit_video(
         started = time.monotonic()
         frames_seen = 0
         last_metric_time = -1.0
+        frame_size_saved = False
         try:
             if ctx.cancelled.is_set():
                 _finish_session(session_id, "completed")
@@ -235,6 +255,9 @@ def submit_video(
                     break
                 frame_index = frames_seen
                 frames_seen += 1
+                if not frame_size_saved:
+                    _record_frame_size(session_id, frame)
+                    frame_size_saved = True
                 if frame_index % frame_stride == 0:
                     prediction = predict_frame(model_name, frame, confidence=confidence)
                     frame_time = frame_index / fps
@@ -298,6 +321,7 @@ def submit_images(
         writer = _SessionWriter(session_id)
         errors: list[dict[str, str]] = []
         started = time.monotonic()
+        frame_size_saved = False
         try:
             total = len(image_paths)
             for frame_index, image_path in enumerate(image_paths):
@@ -306,6 +330,9 @@ def submit_images(
                 frame_ts = session_started_at + frame_index * 0.001
                 try:
                     frame = decode_image(image_path)
+                    if not frame_size_saved:
+                        _record_frame_size(session_id, frame)
+                        frame_size_saved = True
                     prediction = predict_frame(model_name, frame, confidence=confidence)
                     writer.add_frame(frame_index, frame_ts, prediction.detections, prediction.latency_ms)
                 except Exception as exc:

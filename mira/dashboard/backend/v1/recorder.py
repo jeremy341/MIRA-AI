@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import json
 import logging
 import queue
 import threading
@@ -29,7 +30,10 @@ class SessionRecorder:
         self._camera_service: Any | None = None
         self._previous_detection_callback = None
         self._previous_metrics_callback = None
+        self._previous_processed_frame_callback = None
         self._worker: threading.Thread | None = None
+        self._processed_frame_callback = None
+        self._frame_size_saved = False
         self._pending_detections: list[tuple[Any, ...]] = []
         self._pending_metrics: list[tuple[Any, ...]] = []
         self._pending_event_detections: list[dict[str, Any]] = []
@@ -49,8 +53,11 @@ class SessionRecorder:
             self._camera_service = camera_service
             self._previous_detection_callback = camera_service.on_detection
             self._previous_metrics_callback = camera_service.on_metrics
+            has_processed_frame_hook = hasattr(camera_service, "on_processed_frame")
+            self._previous_processed_frame_callback = getattr(camera_service, "on_processed_frame", None)
             previous_detection_callback = self._previous_detection_callback
             previous_metrics_callback = self._previous_metrics_callback
+            previous_processed_frame_callback = self._previous_processed_frame_callback
 
             async def detection_callback(detections: list[Any]) -> None:
                 try:
@@ -68,6 +75,18 @@ class SessionRecorder:
             self._metrics_callback = metrics_callback
             camera_service.on_detection = detection_callback
             camera_service.on_metrics = metrics_callback
+            if has_processed_frame_hook:
+
+                def processed_frame_callback(frame, detections, frame_index) -> None:
+                    if previous_processed_frame_callback is not None:
+                        try:
+                            previous_processed_frame_callback(frame, detections, frame_index)
+                        except Exception:
+                            logger.exception("Previous processed-frame callback failed")
+                    self._queue_frame(frame, detections, frame_index)
+
+                self._processed_frame_callback = processed_frame_callback
+                camera_service.on_processed_frame = processed_frame_callback
             self._ensure_worker_locked()
 
     @staticmethod
@@ -84,6 +103,7 @@ class SessionRecorder:
             self._ensure_worker_locked()
             self._active_session_id = session_id
             self._frame_index = 0
+            self._frame_size_saved = False
         get_events().publish(
             "session_started",
             {
@@ -151,6 +171,35 @@ class SessionRecorder:
                 )
                 self._queue.put_nowait(("detection", row))
 
+    def _queue_frame(self, frame: Any, _detections: list[Any], _frame_index: int) -> None:
+        with self._lock:
+            session_id = self._active_session_id
+            if session_id is None:
+                return
+            if not self._frame_size_saved:
+                self._save_frame_size(session_id, frame)
+
+    def _save_frame_size(self, session_id: str, frame: Any) -> None:
+        try:
+            row = get_db().query_one("SELECT config_json FROM sessions WHERE id=?", (session_id,))
+            if row is None:
+                self._frame_size_saved = True
+                return
+            try:
+                config = json.loads(row["config_json"] or "{}")
+            except (TypeError, ValueError):
+                config = {}
+            if not isinstance(config, dict):
+                config = {}
+            if not config.get("frame_width") or not config.get("frame_height"):
+                height, width = frame.shape[:2]
+                config["frame_width"] = int(width)
+                config["frame_height"] = int(height)
+                get_db().execute("UPDATE sessions SET config_json=? WHERE id=?", (json.dumps(config), session_id))
+            self._frame_size_saved = True
+        except Exception:
+            logger.exception("Could not save the camera session frame size")
+
     def _queue_metrics(self, metrics: Any) -> None:
         with self._lock:
             session_id = self._active_session_id
@@ -191,6 +240,12 @@ class SessionRecorder:
         self._camera_service = None
         self._previous_detection_callback = None
         self._previous_metrics_callback = None
+        if service is not None and getattr(service, "on_processed_frame", None) is getattr(
+            self, "_processed_frame_callback", None
+        ):
+            service.on_processed_frame = self._previous_processed_frame_callback
+        self._previous_processed_frame_callback = None
+        self._processed_frame_callback = None
 
     def _worker_loop(self) -> None:
         last_flush = time.monotonic()
