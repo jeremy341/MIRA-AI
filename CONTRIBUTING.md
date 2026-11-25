@@ -1,41 +1,39 @@
 # Contributing to MIRA
 
-Thanks for your interest. MIRA is a student research project, so small, focused
-changes are easiest to review.
+Small, focused changes are easiest to review. Use Python 3.11 or 3.12. The importable package and application code are under `mira/`; `src/` is a deprecated compatibility alias and should not be used for new imports or code.
 
-## Set up
+## Python quality gate
 
-```bash
-git clone https://github.com/jeremy341/MIRA-AI.git
-cd MIRA-AI
-python -m venv .venv
-# Windows: .venv\Scripts\Activate.ps1    Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"
+Run these commands from the repository root with the project development dependencies installed:
+
+```powershell
+$env:PYTHONPATH = "."
+python -m ruff check mira tests src examples
+python -m ruff format --check mira tests src examples
+python -m mypy mira/ --ignore-missing-imports --follow-imports=skip --exclude 'mira/dashboard/'
+python -m pytest tests -q
 ```
 
-Python 3.11 or 3.12 is required.
+Add or update tests for behavior changes. Tests use local fixtures and do not need a camera, GPU, or hardware. The examples smoke test is skipped during normal test runs. To run it with bundled weights and photos:
 
-## Before opening a pull request
-
-CI runs the same checks, using the pinned versions from `pyproject.toml`:
-
-```bash
-ruff check mira/ tests/
-ruff format --check mira/ tests/
-mypy mira/ --ignore-missing-imports --follow-imports=skip --exclude 'mira/dashboard/'
-pytest tests/ -v
+```powershell
+$env:PYTHONPATH = "."
+$env:MIRA_RUN_EXAMPLES = "1"
+python -m pytest tests/test_examples.py -q
 ```
 
-Add or update a test for behavior you change.
+## Dashboard UI
 
-## Reporting results
+The Svelte dashboard UI is in `mira/dashboard/ui/`. It uses pnpm through Corepack and Node 22 or newer. From the repository root, install the locked dependencies, run the UI checks and tests, and build the static UI:
 
-If you share metrics, say which dataset split they come from. The repository
-separates validation numbers from real-world accuracy, and the same care applies
-to contributions. See [`results/experiments_log.md`](results/experiments_log.md).
+```powershell
+corepack pnpm --dir mira/dashboard/ui install --frozen-lockfile
+corepack pnpm --dir mira/dashboard/ui run test
+corepack pnpm --dir mira/dashboard/ui run build
+```
 
-## Datasets and models
+The build writes to `mira/dashboard/frontend/dist/`, which FastAPI serves from `mira dashboard`. The generated directory is ignored by Git.
 
-Datasets and trained weights are not committed to Git (see
-[`docs/DATASET_ORIGINS.md`](docs/DATASET_ORIGINS.md) for sources and licenses).
-Please do not add large binary files in a pull request.
+## Data and model files
+
+Dataset files and trained model weights are not committed. See [`docs/DATASET_ORIGINS.md`](docs/DATASET_ORIGINS.md) for dataset sources and licenses. Keep large generated files out of pull requests. When reporting model metrics, name the dataset split and distinguish validation results from camera or sorting evaluation.

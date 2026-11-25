@@ -1,6 +1,4 @@
-# MIRA - Machine Intelligence for Recycling Automation
-
-**Jugend forscht 2027**
+# MIRA: waste detection and sorting
 
 [![CI](https://github.com/jeremy341/MIRA-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremy341/MIRA-AI/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/mira-ai)](https://pypi.org/project/mira-ai/)
@@ -8,129 +6,96 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Jeremy341%2FMIRA--AI-yellow)](https://huggingface.co/Jeremy341/MIRA-AI)
 
-MIRA is my project for recognizing different types of waste with a camera. The
-long-term idea is to use the detections to sort objects automatically.
+MIRA detects five kinds of waste from Python or the command line, then can replay detections through a sorting layer that chooses bins without hardware.
 
-> Computer-vision research project exploring reliable waste detection across heterogeneous datasets.
+## Install
 
-## Results at a glance
+Python 3.11 or 3.12 is required. To use the toolkit in this source checkout:
 
-| Experiment | Model | Evaluation | mAP50 |
-|---|---|---|---:|
-| EXP-014 baseline | Earlier detector run | Recorded baseline | 60.7% |
-| EXP-018 | YOLO11n | 415-image validation split | 90.6% |
-| EXP-019 repeat | YOLO11n | 415-image validation split (repeat) | 90.58% |
+```bash
+python -m pip install -e .
+```
 
-These are validation metrics from the recorded TrashNet tabletop setup, not real-world sorting accuracy. EXP-019 did not evaluate its 1,375-image independent test split. See [`results/experiments_log.md`](results/experiments_log.md) for the experiment details and limitations.
+The current bundled models are PyTorch `.pt` files. `mira pull` can fetch a published model when you need a model that is not already installed. Downloads are explicit; MIRA does not fetch a model during ordinary detection.
 
-- Project website: [mira-vision.vercel.app](https://mira-vision.vercel.app/)
-- Additional model files: [Hugging Face - Jeremy341/MIRA-AI](https://huggingface.co/Jeremy341/MIRA-AI)
+## Python in a few lines
+
+Run from the repository root:
+
+```python
+from mira import Detector
+
+detector = Detector("exp019")
+result = detector("website/static/figures/detect-01.jpg")
+
+print(result.counts())
+for detection in result:
+    print(detection.class_name, round(detection.confidence, 3), detection.box)
+```
+
+The sample image currently produces one glass detection. `Result` also provides JSON, CSV, plotting, saving, and filtering methods. See the [Python API guide](docs/guides/python-api.md).
+
+## Command line
+
+Detect one image, folder, video, or camera source:
+
+```console
+mira detect website/static/figures/detect-01.jpg
+```
+
+For all current command names and example output, see the [command-line guide](docs/guides/command-line.md).
+
+## Sorting replay
+
+Create a small video from the sample photos and replay it through the simulated sorting engine:
+
+```console
+python scripts/make_conveyor_demo.py conveyor.mp4
+mira sort conveyor.mp4 --policy examples/policy.yaml --driver simulated --stride 8 --log sort.jsonl --report sort-report.json
+```
+
+The demo run processed 46 sampled frames and made 9 decisions: 3 went to `bin_2`, and 6 were rejected for low confidence. The simulated driver moved nothing. These figures describe this generated video and policy, not sorting accuracy. Read the [sorting guide](docs/guides/sorting.md) and [demo guide](docs/guides/demo.md) before interpreting them.
+
+## Dashboard
+
+Run `mira dashboard` to serve the local dashboard at `http://127.0.0.1:8000`. The dashboard includes detection, sessions, models, analytics, and settings pages. In a source checkout, build the UI first with the commands in [CONTRIBUTING.md](CONTRIBUTING.md). Live camera inference is available as a workflow, but has not been evaluated with a real camera.
+
+## Models and scores
+
+The source package bundles `mira_exp014.pt`, `mira_exp018.pt`, and `mira_exp019.pt`. The default model is EXP-019. Model names such as `exp019` and `mira_exp019` resolve to the bundled file. Models can also be found in the project `models/detection` folder and the user model folder `~/.mira/models`; set `MIRA_MODELS_DIR` to override the user folder.
+
+Fetch a published model explicitly:
+
+```console
+mira pull exp019
+```
+
+EXP-018 scored 90.6% mAP50 on a 415-image validation split. EXP-019 scored 90.58% mAP50 on the same validation split. These are validation scores only. EXP-019's 1,375-image independent test split was not evaluated. MIRA has no real-camera evaluation yet, the Raspberry Pi has not been tested, and the sorting arm is simulated unless you connect and configure a driver.
+
+## Guides and examples
+
+- [Python API](docs/guides/python-api.md)
+- [Command line](docs/guides/command-line.md)
+- [Sorting policies and drivers](docs/guides/sorting.md)
+- [Migration to 2.0](docs/guides/migration-2.0.md)
+- [Conveyor demo](docs/guides/demo.md)
+- [Runnable examples](examples/README.md)
+- [Dataset origins](docs/DATASET_ORIGINS.md)
+- [Experiment log](results/experiments_log.md)
+
+## Project status
+
+The 2.0 toolkit work is in progress in this source tree. This checkout's CLI currently reports version 1.1.0, so these 2.0 APIs and guides should not be read as a published 2.0 release. The sorting engine can replay recorded video with a simulated driver. Real-camera evaluation and physical sorting remain untested.
+
+## Links
+
+- Project site: [mira-vision.vercel.app](https://mira-vision.vercel.app/)
+- Research and experiment history: [project research page](https://mira-vision.vercel.app/en/research)
 - Python package: [mira-ai on PyPI](https://pypi.org/project/mira-ai/)
-
-## Why I chose this problem
-
-I wanted to work on a problem that was more challenging than training a model
-on a fixed image dataset. Sorting waste combines computer vision, uncertain
-predictions, real-time camera input, and eventually hardware. I also wanted to
-build something that I could expand later, for example by connecting the
-system to a robot or sorting arm.
-
-The robot is not finished yet. My current focus is the part that has to work
-first: reliably recognizing the objects.
-
-## What I tried
-
-I did not begin with YOLO. I started with a custom CNN to understand the basic
-classification problem. I then tried MobileNetV2, YOLOv8n, and finally YOLO11n
-for object detection.
-
-I tested several datasets, including dmedhi, TACO, TrashNet, and Roboflow
-waste-detection data. I initially assumed that adding more data would
-automatically improve the model, but that was not true. Some larger dataset
-combinations contained inconsistent image styles, labels, and object
-arrangements.
-
-The most important result was that a smaller, cleaner, balanced dataset worked
-better than simply combining everything. The earlier EXP-014 run reached
-60.7% mAP50, while the later clean-dataset YOLO11n experiments reached about
-90.6% mAP50. EXP-019 repeated the result closely.
-
-The full experiment history and charts are available on the
-[project website](https://mira-vision.vercel.app/research.html).
-
-## Current capabilities
-
-- Detects glass, metal, paper, plastic, and trash
-- Runs live webcam inference
-- Includes a local development dashboard
-- Provides dataset and evaluation tools
-- Exports models to formats such as ONNX and TFLite
-
-The current limitations and detailed documentation are covered on the
-[website](https://mira-vision.vercel.app/).
-
-## Install from PyPI
-
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install mira-ai
-```
-
-The PyPI package already includes the EXP-014, EXP-018, and EXP-019 detector
-weights. No model download, account, or external model-hosting service is
-needed after installation. EXP-014 is the default live-inference model for the
-demo. Its selection is based on the current live-demo workflow, not on treating
-the recorded mAP50 value as a real-time benchmark.
-
-Hugging Face is optional and provides additional experiment models and exports
-after installation. MIRA does not depend on Hugging Face for its standard
-installation or live demo.
-
-List the bundled models and start live detection:
-
-```powershell
-mira models
-mira live --model mira_exp014.pt
-```
-
-To start the local dashboard:
-
-```powershell
-mira dashboard
-```
-
-In the current source checkout, open `http://127.0.0.1:8000` and choose a source in **Detect**. Use **Connected camera** for live detection, or stop the stream and choose **Image file** for a local JPEG or PNG (up to 8 MB and 16 megapixels). The dashboard uploads the image to the server for inference and keeps the result out of camera session statistics. Use **Analytics** for session history and **Settings** for camera and model configuration.
-
-## Development installation
-
-For working on the source code instead of using the PyPI release:
-
-```powershell
-git clone https://github.com/jeremy341/MIRA-AI.git
-cd MIRA-AI
-py -3 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e .
-```
-
-## Data and limitations
-
-The training datasets are not stored in Git. Their sources and license
-information are listed in [`docs/DATASET_ORIGINS.md`](docs/DATASET_ORIGINS.md).
-
-The models can struggle with crumpled paper, cans viewed from the opening,
-overlapping objects, and unusual image conditions. The reported metrics come
-from the project’s recorded evaluation setup and are not a guarantee of
-real-world sorting performance.
-
-## Transparency
-
-I used AI tools for parts of coding and debugging. The problem choice, dataset
-experiments, model comparisons, and decisions about what worked and failed are
-part of my own project work.
+- Additional model files: [Hugging Face](https://huggingface.co/Jeremy341/MIRA-AI)
+- [Changelog](CHANGELOG.md)
+- [Issues](https://github.com/jeremy341/MIRA-AI/issues)
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+MIRA is licensed under the MIT License. See [LICENSE](LICENSE).
