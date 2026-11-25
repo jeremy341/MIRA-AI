@@ -220,7 +220,7 @@ def test_tracker_keeps_ids_and_does_not_mix_classes():
     strict.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])
     assert strict.update([Detection(3, "plastic", 0.9, (0, 0, 10, 10))])[0].track_id == 2
     tracker.reset()
-    assert tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0].track_id == 1
+    assert tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0].track_id == 3
 
 
 def test_tracker_drops_tracks_after_max_age():
@@ -229,6 +229,64 @@ def test_tracker_drops_tracks_after_max_age():
     tracker.update([])
     tracker.update([])
     assert tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0].track_id == 2
+
+
+def test_tracker_predicts_motion_to_match_a_small_fast_box():
+    tracker = IouTracker(iou_threshold=0.3, max_age=2, min_hits=2)
+    boxes = ((0, 0, 10, 10), (5, 0, 15, 10), (16, 0, 26, 10))
+
+    tracked = [tracker.update([Detection(0, "glass", 0.9, box)])[0] for box in boxes]
+
+    assert [d.track_id for d in tracked] == [1, 1, 1]
+    assert tracker.hits(1) == 3
+    assert tracker.confirmed(1)
+
+
+def test_tracker_uses_low_confidence_detections_to_continue_tracks():
+    tracker = IouTracker(min_hits=2)
+    first = tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0]
+    second = tracker.update([Detection(0, "glass", 0.3, (5, 0, 15, 10))])[0]
+
+    assert (first.track_id, second.track_id) == (1, 1)
+    assert tracker.hits(1) == 2
+
+
+def test_tracker_matches_high_confidence_detections_before_low_confidence_ones():
+    tracker = IouTracker(min_hits=1)
+    tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])
+
+    tracked = tracker.update(
+        [
+            Detection(0, "glass", 0.3, (3, 0, 13, 10)),
+            Detection(0, "glass", 0.9, (8, 0, 18, 10)),
+        ]
+    )
+
+    assert [d.track_id for d in tracked] == [2, 1]
+
+
+def test_tracker_keeps_a_predicted_box_during_the_max_age_grace_period():
+    tracker = IouTracker(max_age=2, min_hits=1)
+    tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])
+    tracker.update([Detection(0, "glass", 0.9, (5, 0, 15, 10))])
+
+    tracker.update([])
+
+    assert tracker.predicted_box(1) == pytest.approx((10, 0, 20, 10))
+    assert tracker.update([Detection(0, "glass", 0.9, (16, 0, 26, 10))])[0].track_id == 1
+
+
+def test_tracker_confirms_after_min_hits_and_never_reuses_ids_after_reset():
+    tracker = IouTracker(min_hits=2)
+    first = tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0]
+    assert first.track_id == 1 and not tracker.confirmed(1)
+    tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])
+    assert tracker.confirmed(1)
+
+    tracker.reset()
+
+    assert tracker.update([Detection(0, "glass", 0.9, (0, 0, 10, 10))])[0].track_id == 2
+    assert not tracker.confirmed(1) and not tracker.confirmed(2)
 
 
 # --- model store ----------------------------------------------------------------------------------------------
