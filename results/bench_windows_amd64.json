@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "warning": "Speed numbers are for this machine and say nothing about accuracy.",
+  "machine": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python_version": "3.11.9",
+    "cpu_model": "AMD Ryzen 5 5600 6-Core Processor",
+    "cpu_count": 12,
+    "cpu_physical_cores": 6,
+    "total_ram_bytes": 17085435904,
+    "is_raspberry_pi": false,
+    "onnxruntime_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "versions": {
+      "mira": "1.1.0",
+      "onnxruntime": "1.32.0",
+      "torch": "2.13.0",
+      "ultralytics": "8.4.129"
+    }
+  },
+  "models": [
+    {
+      "name": "mira_exp019.pt",
+      "backend": "ultralytics",
+      "status": "ok",
+      "latency_mean_ms": 60.753,
+      "latency_median_ms": 52.603,
+      "latency_p95_ms": 99.71,
+      "latency_min_ms": 41.999,
+      "latency_max_ms": 162.302,
+      "fps": 16.46,
+      "model_load_ms": 4176.012,
+      "peak_memory_growth_mb": 143.363,
+      "detections": 0
+    },
+    {
+      "name": "mira_exp019.onnx",
+      "backend": "onnx",
+      "status": "ok",
+      "latency_mean_ms": 35.113,
+      "latency_median_ms": 36.064,
+      "latency_p95_ms": 39.351,
+      "latency_min_ms": 26.797,
+      "latency_max_ms": 40.716,
+      "fps": 28.479,
+      "model_load_ms": 225.846,
+      "peak_memory_growth_mb": 84.227,
+      "detections": 0
+    }
+  ],
+  "skipped_models": [],
+  "options": {
+    "imgsz": 640,
+    "warmup": 5,
+    "runs": 50,
+    "conf": 0.25
+  }
+}
