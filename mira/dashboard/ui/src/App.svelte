@@ -10,6 +10,7 @@
   import DetectPage from './pages/Detect/Detect.svelte';
   import SessionsPage from './pages/Sessions/Sessions.svelte';
   import ModelsPage from './pages/Models/Models.svelte';
+  import SortingPage from './pages/Sorting/Sorting.svelte';
   import AnalyticsPage from './pages/Analytics/Analytics.svelte';
   import SettingsPage from './pages/Settings/Settings.svelte';
   import { ROUTE_TITLES, type RouteName } from './lib/router';
@@ -19,6 +20,7 @@
     detect: DetectPage,
     sessions: SessionsPage,
     models: ModelsPage,
+    sorting: SortingPage,
     analytics: AnalyticsPage,
     settings: SettingsPage,
   };

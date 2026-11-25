@@ -55,6 +55,7 @@ import {
 import { progressAt, progressMessage, type JobClock } from './job-clock';
 import { annotateJpeg } from './annotate';
 import { publishMockEvent } from './mock-events';
+import { defaultPolicy, validatePolicy, replaySummary, type SortDecision, type SortPolicy, type SortStats } from '../../pages/Sorting/sorting-logic';
 
 /** A running job's clock and what it writes when it moves. */
 export interface MockJobRun {
@@ -89,6 +90,11 @@ export interface MockState {
   armEvents: ArmEvent[];
   armPending: PendingArmCommand[];
   nextId: number;
+  sortingPolicy: SortPolicy;
+  sortingRunning: boolean;
+  sortingStarted: string | null;
+  sortingDecisions: SortDecision[];
+  sortingTick: number;
 }
 
 const ARM_COMMAND_MS = 1200;
@@ -146,6 +152,7 @@ export function createMockState(now = Date.now()): MockState {
     armEvents: structuredClone(MOCK_ARM_EVENTS),
     armPending: [],
     nextId: 1000,
+    sortingPolicy: defaultPolicy(), sortingRunning: false, sortingStarted: null, sortingDecisions: [], sortingTick: 0,
   };
 }
 
@@ -346,6 +353,7 @@ route('POST', '/api/stream/start', () => {
 
 route('POST', '/api/stream/stop', () => {
   state.streaming = false;
+  if (state.sortingRunning) { state.sortingRunning = false; publishMockEvent('sorting_state', { running: false, driver: 'simulated' }); }
   return ok({ success: true, status: 'idle', message: 'Stream stopped', timestamp: iso() });
 });
 
@@ -962,13 +970,75 @@ function advanceArm(now: number): void {
 
 /** One step of the mock clock. Runs before every request and once a second on the events socket. */
 export function tickMock(now = Date.now()): void {
+  advanceSorting(now);
   advanceArm(now);
   advanceMockJobs(now);
   refreshActiveSessions(now);
 }
 
 // ---------------------------------------------------------------------------
-// Hardware and sorting arm (v1)
+// Sorting API (pipeline v2)
+function sortingStats(decisions: SortDecision[], frames = 0): SortStats {
+  const summary = replaySummary(decisions);
+  return { frames, decisions: decisions.length, per_bin: summary.bins, per_class: {}, rejected_reasons: summary.reasons, commands_sent: decisions.length, commands_failed: 0, dropped: 0, undecided_tracks: 0 };
+}
+function sortingStatus() {
+  const stats = sortingStats(state.sortingDecisions, state.sortingDecisions.length * 3);
+  return { running: state.sortingRunning, driver: 'simulated', started_at: state.sortingStarted, policy: state.sortingPolicy, stats, recent_decisions: state.sortingDecisions.slice(-50).reverse(), bins: stats.per_bin };
+}
+function advanceSorting(now: number) {
+  if (!state.sortingRunning || now - state.sortingTick < 1000) return;
+  state.sortingTick = now;
+  const index = state.sortingDecisions.length;
+  const cls = CLASS_NAMES[index % CLASS_NAMES.length];
+  const rejected = index % 7 === 6;
+  const decision: SortDecision = { track_id: index + 1, frame_index: index * 3, class_name: cls, bin: rejected ? state.sortingPolicy.reject_bin : state.sortingPolicy.bins[cls], confidence: rejected ? 0.35 : 0.87, agreement: 0.95, frames_seen: 3, rejected, reason: rejected ? 'low confidence' : '', ts: iso(now) };
+  state.sortingDecisions.push(decision);
+  publishMockEvent('sorting_decision', decision);
+  publishMockEvent('sorting_command', { ok: true, detail: 'Simulated', duration_ms: 0, bin: decision.bin, class_name: cls, track_id: decision.track_id, confidence: decision.confidence, frame_index: decision.frame_index });
+}
+route('GET', '/api/v1/sorting/policy', () => ok(structuredClone(state.sortingPolicy)));
+route('GET', '/api/v1/sorting/policy/default', () => ok(defaultPolicy()));
+route('PUT', '/api/v1/sorting/policy', (request) => {
+  if (state.sortingRunning) return detail(409, 'Stop live sorting before changing the policy');
+  const policy = { ...defaultPolicy(), ...(request.json as Partial<SortPolicy>) };
+  const errors = validatePolicy(policy);
+  if (errors.length) return detail(422, `Invalid sorting policy: ${errors.join('; ')}`);
+  state.sortingPolicy = structuredClone(policy); return ok(state.sortingPolicy);
+});
+route('GET', '/api/v1/sorting/status', () => ok(sortingStatus()));
+route('POST', '/api/v1/sorting/start', (request) => {
+  const body = request.json as { driver?: string } | undefined;
+  if (body?.driver && body.driver !== 'simulated') return detail(422, 'Only the simulated driver is supported');
+  if (state.sortingRunning) return detail(409, 'Live sorting is already running');
+  if (!state.streaming) return detail(409, 'No stream is running');
+  state.sortingRunning = true; state.sortingStarted = iso(); state.sortingTick = Date.now(); state.sortingDecisions = [];
+  publishMockEvent('sorting_state', { running: true, driver: 'simulated' }); return ok(sortingStatus());
+});
+route('POST', '/api/v1/sorting/stop', () => {
+  if (!state.sortingRunning) return detail(409, 'Live sorting is not running');
+  state.sortingRunning = false; publishMockEvent('sorting_state', { running: false, driver: 'simulated' }); return ok(sortingStatus());
+});
+route('GET', '/api/v1/sorting/decisions', (request) => {
+  const limit = Number(request.query.get('limit') ?? 100), offset = Number(request.query.get('offset') ?? 0);
+  return ok({ decisions: [...state.sortingDecisions].reverse().slice(offset, offset + limit), total: state.sortingDecisions.length });
+});
+route('POST', '/api/v1/sorting/replay', (request) => {
+  const body = request.json as { session_id: string; policy?: SortPolicy };
+  const found = findSession(body.session_id); if ('isReply' in found) return found;
+  const policy = body.policy ?? state.sortingPolicy; const errors = validatePolicy(policy);
+  if (errors.length) return detail(422, `Invalid sorting policy: ${errors.join('; ')}`);
+  if (policy.trigger !== 'immediate' && (!found.config?.frame_width || !found.config?.frame_height)) return detail(422, 'This session has no frame size, so line and zone triggers cannot be replayed');
+  const rows = sessionDetectionsFor(found);
+  const decisions: SortDecision[] = rows.filter((_, index) => index % Math.max(1, policy.min_frames) === 0).map((row, index) => {
+    const rejected = row.confidence < policy.min_confidence;
+    return { track_id: row.track_id ?? index + 1, frame_index: row.frame_index, class_name: row.class_name, bin: rejected ? policy.reject_bin : policy.bins[row.class_name], confidence: row.confidence, agreement: 1, frames_seen: policy.min_frames, rejected, reason: rejected ? 'low confidence' : '' };
+  });
+  const frames = new Set(rows.map(row => row.frame_index)).size;
+  return ok({ session_id: found.id, frames, decisions, stats: sortingStats(decisions, frames), policy });
+});
+
+// // Hardware and sorting arm (v1)
 // ---------------------------------------------------------------------------
 
 route('GET', '/api/v1/hardware/current', () => ok(mockHardwareCurrent(Date.now(), state.hardwareSensor)));

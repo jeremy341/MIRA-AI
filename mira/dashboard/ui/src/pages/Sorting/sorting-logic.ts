@@ -1,21 +1,7 @@
 import { CLASS_NAMES, type ClassName } from '../../lib/types';
 
-export interface SortPolicy {
-  bins: Record<ClassName, string>; reject_bin: string; trigger: 'immediate' | 'line' | 'zone';
-  line_axis: 'x' | 'y'; line_position: number; line_direction: 'any' | 'positive' | 'negative';
-  zone: [number, number, number, number]; min_frames: number; min_confidence: number;
-  min_agreement: number; min_area_fraction: number; min_gap_frames: number; max_queue: number; max_age: number;
-}
-export interface SortDecision {
-  track_id: number; frame_index: number; class_name: ClassName | null; bin: string; confidence: number;
-  agreement: number; frames_seen: number; rejected: boolean; reason: string; ts?: string;
-}
-export interface SortStats {
-  frames: number; decisions: number; per_bin: Record<string, number>; per_class: Record<string, number>;
-  rejected_reasons: Record<string, number>; commands_sent: number; commands_failed: number; dropped?: number; merged?: number; undecided_tracks: number;
-}
-export interface SortStatus { running: boolean; driver: string; started_at: string | null; policy: SortPolicy; stats: SortStats; recent_decisions: SortDecision[]; bins: Record<string, number> }
-export interface SortReplay { session_id: string; frames: number; decisions: SortDecision[]; stats: SortStats; policy: SortPolicy }
+import type { SortPolicy, SortDecision } from '../../lib/api/sorting';
+export type { SortPolicy, SortDecision, SortStats, SortStatus, SortReplay } from '../../lib/api/sorting';
 export function defaultPolicy(): SortPolicy {
   return { bins: Object.fromEntries(CLASS_NAMES.map((name, index) => [name, `bin_${index + 1}`])) as Record<ClassName, string>, reject_bin: 'reject', trigger: 'immediate', line_axis: 'y', line_position: 0.5, line_direction: 'any', zone: [0.25, 0.25, 0.75, 0.75], min_frames: 3, min_confidence: 0.5, min_agreement: 0.6, min_area_fraction: 0.002, min_gap_frames: 0, max_queue: 5, max_age: 5 };
 }

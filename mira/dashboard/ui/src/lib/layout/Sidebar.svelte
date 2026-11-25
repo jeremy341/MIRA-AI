@@ -8,6 +8,7 @@
     detect: 'detect',
     sessions: 'sessions',
     models: 'models',
+    sorting: 'settings',
     analytics: 'analytics',
     settings: 'settings',
   };
@@ -125,7 +126,7 @@
     }
     .nav {
       flex: 1;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 0;
     }
     .item {
@@ -134,8 +135,8 @@
       justify-content: center;
       gap: 0.125rem;
       min-height: 3.25rem;
-      padding: var(--space-1);
-      font-size: 0.6875rem;
+      padding: var(--space-1) 0;
+      font-size: 0.625rem;
       text-align: center;
     }
     .label {

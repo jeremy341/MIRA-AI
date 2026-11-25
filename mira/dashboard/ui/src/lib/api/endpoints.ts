@@ -1,4 +1,4 @@
-import type { SortPolicy, SortStatus, SortReplay, SortDecision } from '../../pages/Sorting/sorting-logic';
+import type { SortPolicy, SortStatus, SortReplay, SortDecision } from './sorting';
 /**
  * Typed endpoints. Every legacy `/api/*` route and every `/api/v1` route in CONTRACT section 7.
  * Paths are relative to the app origin; the dev proxy and FastAPI both serve them there.
