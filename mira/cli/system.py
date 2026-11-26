@@ -8,10 +8,11 @@ import platform
 import shutil
 import sys
 import tempfile
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
-from mira.config import DEFAULT_CONF, ROOT_DIR
+from mira.config import DEFAULT_CONF, PROJECT_FOLDER_HINT, ROOT_DIR
 from mira.version import __version__
 from mira.pipeline.registry import register_command
 
@@ -57,6 +58,8 @@ OPTIONAL_EXTRAS = {
     ),
     "tensorflow": (("tensorflow", "tensorflow"),),
 }
+# Real detector files are megabytes. Anything this small is a placeholder or a broken download.
+MIN_MODEL_BYTES = 1024
 
 
 def _check(status: str, name: str, message: str, *, required: bool = False) -> dict[str, Any]:
@@ -70,8 +73,15 @@ def _package_version(distribution: str) -> str | None:
         return None
 
 
-def _dependency_checks(*, import_module=None, version_for=None) -> list[dict[str, Any]]:
+def _require_installed(module: str) -> None:
+    """Raise if `module` is not installed. Looking it up is far faster than importing torch and friends."""
+    if find_spec(module) is None:
+        raise ModuleNotFoundError(f"No module named {module!r}", name=module)
+
+
+def _dependency_checks(*, import_module=None, version_for=None, deep: bool = False) -> list[dict[str, Any]]:
     importer = import_module or importlib.import_module
+    optional_probe = import_module or (importlib.import_module if deep else _require_installed)
     get_version = version_for or _package_version
     checks = []
     for module, distribution in CORE_DEPENDENCIES:
@@ -86,21 +96,22 @@ def _dependency_checks(*, import_module=None, version_for=None) -> list[dict[str
             checks.append(_check("OK", distribution, f"installed, version {version}", required=True))
 
     for extra, packages in OPTIONAL_EXTRAS.items():
-        missing = []
+        missing, broken = [], []
         for module, distribution in packages:
             try:
-                importer(module)
-            except Exception:
+                optional_probe(module)
+            except ModuleNotFoundError:
                 missing.append(distribution)
-        if missing:
-            names = ", ".join(missing)
+            except Exception as exc:
+                broken.append(f"{distribution} ({type(exc).__name__})")
+        hint = f'install with pip install "mira-ai[{extra}]"'
+        if broken:
             checks.append(
-                _check(
-                    "WARN",
-                    f"Optional extra {extra}",
-                    f'missing {names}; install with pip install "mira-ai[{extra}]"',
-                )
+                _check("WARN", f"Optional extra {extra}", f"cannot import {', '.join(broken + missing)}; {hint}")
             )
+        elif missing:
+            # An extra you did not install is not a problem with this machine.
+            checks.append(_check("INFO", f"Optional extra {extra}", f"not installed ({', '.join(missing)}); {hint}"))
         else:
             versions = ", ".join(
                 f"{distribution} {get_version(distribution) or 'version unknown'}" for _, distribution in packages
@@ -154,9 +165,9 @@ def _camera_check(index: int, *, timeout_seconds: float = 2.0) -> dict[str, Any]
     return _check("WARN", f"Camera {index}", detail)
 
 
-def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
+def build_doctor_report(camera: int | None = None, deep: bool = False) -> dict[str, Any]:
     """Collect local diagnostics without raising for expected environment problems."""
-    from mira.config import validate_config
+    from mira.config import config_source, validate_config
     from mira.model_store import list_models
 
     checks: list[dict[str, Any]] = []
@@ -180,9 +191,11 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
     if config_errors:
         checks.append(_check("FAIL", "Configuration", "; ".join(config_errors), required=True))
     else:
-        checks.append(_check("OK", "Configuration", "mira.yaml is valid"))
+        config_file = config_source()
+        message = f"{config_file} is valid" if config_file else "no mira.yaml here; using the built-in defaults"
+        checks.append(_check("OK", "Configuration", message))
 
-    checks.extend(_dependency_checks())
+    checks.extend(_dependency_checks(deep=deep))
     try:
         import onnxruntime
 
@@ -203,11 +216,11 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
         machine["is_raspberry_pi"] = hardware.is_raspberry_pi
         checks.append(
             _check(
-                "OK" if hardware.has_cuda else "WARN",
+                "OK",
                 "Hardware",
                 f"{hardware.platform} ({hardware.arch}); {hardware.cpu_count} CPUs; {hardware.memory_mb} MB RAM; "
                 f"CUDA {'available ' + hardware.cuda_version if hardware.has_cuda else 'not detected'}; "
-                f"suggested model {suggest_model(hardware)}",
+                f"suggested model format {suggest_model(hardware)}",
             )
         )
         env_warnings = check_environment()
@@ -219,6 +232,7 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
         checks.append(_check("WARN", "Hardware", f"hardware check unavailable ({type(exc).__name__})"))
 
     models: list[dict[str, Any]] = []
+    has_torch_backend = all(find_spec(name) is not None for name in ("torch", "ultralytics"))
     try:
         for model in list_models():
             backend = "onnx" if model.path.suffix.lower() == ".onnx" else "ultralytics"
@@ -230,7 +244,15 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
                 "path": str(model.path),
             }
             models.append(record)
-            checks.append(_check("OK", f"Model {model.name}", f"{model.size_mb:.2f} MB, {model.location}, {backend}"))
+            detail = f"{model.size_mb:.2f} MB, {model.location}, {backend}"
+            status = "OK"
+            if model.path.is_file() and model.path.stat().st_size < MIN_MODEL_BYTES:
+                status = "WARN"
+                detail += f"; only {model.path.stat().st_size} bytes, not a real model: {model.path}"
+            elif backend == "ultralytics" and not has_torch_backend:
+                status = "INFO"
+                detail += '; needs pip install "mira-ai[torch]"'
+            checks.append(_check(status, f"Model {model.name}", detail))
         if not models:
             checks.append(_check("WARN", "Detector models", "none found; use mira pull to add a model"))
     except Exception as exc:
@@ -243,7 +265,7 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
         legacy_model_count = registry.discover()
         checks.append(
             _check(
-                "OK" if legacy_model_count else "WARN",
+                "OK" if legacy_model_count else "INFO",
                 "Project model registry",
                 f"{legacy_model_count} model(s) discovered"
                 if legacy_model_count
@@ -261,11 +283,11 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
         available = [source for source in datasets.list_sources() if source["exists"]]
         checks.append(
             _check(
-                "OK" if available else "WARN",
+                "OK" if available else "INFO",
                 "Datasets",
                 f"{len(available)}/{dataset_count} dataset source(s) available"
                 if available
-                else "no dataset sources available",
+                else "no training datasets here (only needed for training)",
             )
         )
         for source in available:
@@ -276,6 +298,7 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
     mira_dir = Path.home() / ".mira"
     writable, detail = _check_write_access(mira_dir)
     checks.append(_check("OK" if writable else "WARN", "MIRA data directory", detail))
+    has_dashboard = all(find_spec(name) is not None for name in ("fastapi", "uvicorn"))
     try:
         from mira.dashboard.backend.v1.storage import default_db_path
 
@@ -284,7 +307,8 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
         checks.append(_check("OK" if writable else "WARN", "Dashboard database", f"{database_path}: {detail}"))
         machine["dashboard_database_path"] = str(database_path)
     except Exception as exc:
-        checks.append(_check("WARN", "Dashboard database", f"path check unavailable ({type(exc).__name__})"))
+        status = "WARN" if has_dashboard else "INFO"
+        checks.append(_check(status, "Dashboard database", f"path check unavailable ({type(exc).__name__})"))
 
     try:
         free_bytes = shutil.disk_usage(Path.home()).free
@@ -296,9 +320,8 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
 
     ui_index = Path(__file__).resolve().parent.parent / "dashboard" / "frontend" / "dist" / "index.html"
     ui_exists = ui_index.is_file()
-    checks.append(
-        _check("OK" if ui_exists else "WARN", "Dashboard UI build", str(ui_index) if ui_exists else "not built")
-    )
+    ui_status = "OK" if ui_exists else "WARN" if has_dashboard else "INFO"
+    checks.append(_check(ui_status, "Dashboard UI build", str(ui_index) if ui_exists else "not built"))
     if camera is not None:
         checks.append(_camera_check(camera))
 
@@ -316,6 +339,7 @@ def build_doctor_report(camera: int | None = None) -> dict[str, Any]:
 
 def _add_doctor_args(parser):
     parser.add_argument("--camera", type=int, default=None, help="Also check whether camera index N opens.")
+    parser.add_argument("--deep", action="store_true", help="Import each optional package to test it (slower).")
     parser.add_argument(
         "--json", dest="json_path", metavar="FILE", help="Write machine-readable diagnostics as JSON ('-' for stdout)."
     )
@@ -323,7 +347,10 @@ def _add_doctor_args(parser):
 
 @register_command("doctor", "Check the project environment and configuration", add_args=_add_doctor_args)
 def cmd_doctor(args):
-    report = build_doctor_report(camera=getattr(args, "camera", None))
+    options = {"camera": getattr(args, "camera", None)}
+    if getattr(args, "deep", False):
+        options["deep"] = True
+    report = build_doctor_report(**options)
     json_path = getattr(args, "json_path", None)
     if json_path == "-":
         print(json.dumps(report, indent=2))
@@ -353,7 +380,15 @@ def _add_config_args(parser):
 def cmd_config(args):
     import json
 
-    from mira.config import DETECTION_DIR, MODELS_DIR, PROJECT_CONFIG, ROOT_DIR, get_project_config, validate_config
+    from mira.config import (
+        DETECTION_DIR,
+        MODELS_DIR,
+        PROJECT_CONFIG,
+        ROOT_DIR,
+        config_source,
+        get_project_config,
+        validate_config,
+    )
 
     if args.validate:
         errors = validate_config()
@@ -364,7 +399,8 @@ def cmd_config(args):
             print()
             sys.exit(1)
 
-        print("\n  mira.yaml is valid")
+        source = config_source()
+        print(f"\n  {source} is valid" if source else "\n  No mira.yaml found here. The built-in defaults are valid.")
 
         class_config = PROJECT_CONFIG.get("classes", {})
         class_names = class_config.get("names", [])
@@ -450,7 +486,8 @@ def cmd_models(args):
 def cmd_experiments(args):
     exp_dir = ROOT_DIR / "experiments"
     if not exp_dir.exists():
-        print("No experiments/ directory found.")
+        print(f"No experiments/ directory found in {ROOT_DIR}.")
+        print(PROJECT_FOLDER_HINT)
         return
     yaml_files = sorted(exp_dir.glob("*.yaml"))
     if not yaml_files:

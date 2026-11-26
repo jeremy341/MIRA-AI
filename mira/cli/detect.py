@@ -41,12 +41,13 @@ def _summary(result) -> str:
 
 @register_command("detect", "Run a model on an image, folder, video or camera", add_args=_add_detect_args)
 def cmd_detect(args):
-    from mira.detector import IMAGE_SUFFIXES, VIDEO_SUFFIXES, Detector
+    from mira.detector import IMAGE_SUFFIXES, VIDEO_SUFFIXES, Detector, check_source
     from mira.results import CSV_FIELDS
 
     if args.json_path == "-" and args.csv_path == "-":
         raise MiraError("Use '-' for only one of --json and --csv.")
     out = sys.stderr if "-" in (args.json_path, args.csv_path) else sys.stdout
+    check_source(args.source)
 
     detector = Detector(args.model, conf=args.conf, iou=args.iou, device=args.device, auto_pull=args.pull)
     print(f"Model {detector.model_name} ({type(detector._backend).__name__}), confidence {args.conf}", file=out)
@@ -114,8 +115,10 @@ def cmd_detect(args):
         raise MiraError(f"No images or frames found in {source}. Images: {', '.join(IMAGE_SUFFIXES)}.")
 
     detail = ", ".join(f"{name} {n}" for name, n in totals.items() if n) or "nothing found"
+    found = sum(totals.values())
     print(
-        f"Done: {processed} frame{'s' if processed != 1 else ''}, {sum(totals.values())} objects ({detail}).", file=out
+        f"Done: {processed} frame{'s' if processed != 1 else ''}, {found} object{'s' if found != 1 else ''} ({detail}).",
+        file=out,
     )
     if save_dir is not None:
         print(f"Annotated output in {save_dir}", file=out)

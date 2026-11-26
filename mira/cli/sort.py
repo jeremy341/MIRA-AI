@@ -33,7 +33,7 @@ def _add_sort_args(parser):
 
 @register_command("sort", "Run the sorting loop: detect, decide the bin, command the actuator", add_args=_add_sort_args)
 def cmd_sort(args):
-    from mira.detector import Detector
+    from mira.detector import Detector, check_source
     from mira.sorting import SortingEngine, SortPolicy, parse_driver
 
     if args.print_policy:
@@ -47,6 +47,7 @@ def cmd_sort(args):
         driver = parse_driver(args.driver)
     except (ValueError, RuntimeError) as exc:
         raise ConfigError(str(exc)) from None
+    check_source(args.source)
     detector = Detector(args.model, conf=args.conf, auto_pull=args.pull)
 
     log_file = open(args.log, "w", encoding="utf-8") if args.log else None  # noqa: SIM115 - closed in finally

@@ -72,12 +72,12 @@ def test_print_policy_needs_no_source(monkeypatch, capsys):
 def test_sort_errors_are_clear(monkeypatch, capsys, clip, tmp_path):
     with pytest.raises(SystemExit):
         run(monkeypatch, "sort")
-    assert "Give a source" in capsys.readouterr().out
+    assert "Give a source" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         run(monkeypatch, "sort", str(clip), "--driver", "magic")
-    assert "Unknown driver" in capsys.readouterr().out
+    assert "Unknown driver" in capsys.readouterr().err
     bad = tmp_path / "bad.yaml"
     bad.write_text("min_frames: 0\n", encoding="utf-8")
     with pytest.raises(SystemExit):
         run(monkeypatch, "sort", str(clip), "--policy", str(bad))
-    assert "min_frames" in capsys.readouterr().out
+    assert "min_frames" in capsys.readouterr().err

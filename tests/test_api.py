@@ -307,7 +307,7 @@ def test_find_model_searches_the_user_folder_and_reports_what_exists(monkeypatch
     assert "mira_exp123.onnx" in names and "mira_exp019.pt" in names
     with pytest.raises(ModelError) as info:
         model_store.find_model("exp999")
-    assert "mira models pull" in str(info.value)
+    assert "`mira pull <name>`" in str(info.value)
 
 
 def test_pull_only_accepts_published_names(tmp_path):

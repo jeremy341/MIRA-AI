@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from mira.config import ROOT_DIR
+from mira.config import PROJECT_FOLDER_HINT, ROOT_DIR
 from mira.pipeline.registry import register_command
 
 
@@ -50,7 +50,8 @@ def cmd_datasets(args):
     registry.discover()
     sources = registry.list_sources()
     if not sources:
-        print("No dataset sources found in datasets/registry/")
+        print(f"No dataset sources found in {ROOT_DIR / 'datasets' / 'registry'}.")
+        print(PROJECT_FOLDER_HINT)
         return
     print(f"{'Key':<24} {'Name':<32} {'Format':<12} {'Exists':<8}")
     print("-" * 76)

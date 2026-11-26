@@ -108,7 +108,7 @@ def test_main_dispatches_registered_command_and_preserves_error_exit(capsys, mon
         cli.main()
 
     assert exit_error.value.code == 1
-    assert "Error: expected failure" in capsys.readouterr().out
+    assert "Error: expected failure" in capsys.readouterr().err
 
 
 def test_commands_have_help_text():

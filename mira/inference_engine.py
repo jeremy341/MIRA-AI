@@ -3,6 +3,7 @@
 import time
 import warnings
 from collections import deque
+from pathlib import Path
 from types import TracebackType
 from typing import Any, Self
 
@@ -40,6 +41,7 @@ class InferenceEngine:
         imgsz: int | None = None,
         enable_tracking: bool = True,
         iou_threshold: float | None = None,
+        model_path: Path | None = None,
     ):
         self._conf_was_explicit = conf_threshold is not None
         if conf_threshold is None:
@@ -60,12 +62,16 @@ class InferenceEngine:
         self._stopped = False
         self._released = False
 
-        # Resolve and load model (guard against path traversal)
-        self.model_path = (DETECTION_DIR / model_name).resolve()
-        try:
-            self.model_path.relative_to(DETECTION_DIR.resolve())
-        except ValueError:
-            raise ConfigError(f"Model path escapes detection directory: {model_name}") from None
+        # `model_path` is a file the caller already found. A bare name stays inside the detection folder.
+        self._found_by_caller = model_path is not None
+        if model_path is not None:
+            self.model_path = Path(model_path).resolve()
+        else:
+            self.model_path = (DETECTION_DIR / model_name).resolve()
+            try:
+                self.model_path.relative_to(DETECTION_DIR.resolve())
+            except ValueError:
+                raise ConfigError(f"Model path escapes detection directory: {model_name}") from None
         self._load_model(imgsz)
 
         try:
@@ -81,9 +87,10 @@ class InferenceEngine:
         self._current_fps = 0.0
 
     def _load_model(self, imgsz: int | None):
-        available = self._available_model_names()
-        self._log_available_models(available)
-        self._validate_model(available)
+        if not self._found_by_caller:
+            available = self._available_model_names()
+            self._log_available_models(available)
+            self._validate_model(available)
 
         model_class = YOLO
         if model_class is None:

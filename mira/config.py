@@ -60,6 +60,13 @@ def _load_project_config(root: pathlib.Path) -> tuple[dict[str, Any], pathlib.Pa
 PROJECT_CONFIG, _CONFIG_PATH = _load_project_config(ROOT_DIR)
 _PROJECT_CONFIG_FROZEN: MappingProxyType = MappingProxyType(PROJECT_CONFIG)
 
+PROJECT_FOLDER_HINT = "Run this inside a MIRA project folder (a clone of the repository), or set MIRA_HOME to one."
+
+
+def config_source() -> pathlib.Path | None:
+    """The mira.yaml in use, or None when the built-in defaults are in use."""
+    return _CONFIG_PATH
+
 
 def _validate_project_config(cfg: dict[str, Any]) -> list[str]:
     """Validate mira.yaml structure and parameters, returning error messages."""

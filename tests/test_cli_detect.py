@@ -78,7 +78,7 @@ def test_detect_errors_are_clear(monkeypatch, capsys, tmp_path):
     empty.mkdir()
     with pytest.raises(SystemExit):
         run(monkeypatch, "detect", str(empty))
-    assert "No images or frames found" in capsys.readouterr().out
+    assert "No images or frames found" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         run(monkeypatch, "detect", str(tmp_path), "--json", "-", "--csv", "-")
     with pytest.raises(SystemExit):

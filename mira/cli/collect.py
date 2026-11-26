@@ -37,7 +37,9 @@ def _add_collect_args(parser: argparse.ArgumentParser) -> None:
 )
 def cmd_collect(args: argparse.Namespace) -> None:
     from mira.collect import collect
+    from mira.detector import check_source
 
+    check_source(args.source)
     report = collect(
         args.source,
         args.out,

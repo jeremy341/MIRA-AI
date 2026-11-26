@@ -62,6 +62,21 @@ def list_images(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
 
 
+def check_source(source: str | Path | int) -> None:
+    """Fail on a source that cannot work, before the slow model load. Opens no camera and decodes nothing."""
+    text = str(source).strip()
+    if text.isdigit():
+        return
+    if not text:
+        raise MiraError("The source is empty. Give an image, a folder, a video file or a camera number.")
+    path = Path(text)
+    if path.is_dir():
+        if not list_images(path):
+            raise MiraError(f"No images or frames found in {text}. Images: {', '.join(IMAGE_SUFFIXES)}.")
+    elif not path.is_file():
+        raise MiraError(f"File not found: {text}")
+
+
 class Detector:
     """Runs one model. Create it once and reuse it: loading the model is the slow part."""
 

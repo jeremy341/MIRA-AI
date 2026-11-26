@@ -1,22 +1,22 @@
 # CLI commands for model evaluation, live webcam inference, and model downloads.
 
 import sys
-from pathlib import Path
 
 from mira.config import (
     CAMERA_DEFAULT_CONF,
     CAMERA_DEFAULT_REJECT,
     CAMERA_DEFAULT_TARGET_LATENCY_MS,
     DEFAULT_IMGSZ,
-    DETECTION_DIR,
     ROOT_DIR,
     get_tflite_imgsz,
     resolve_safe_path,
 )
-from mira.exceptions import ConfigError, ModelError, missing_extra_message
+from mira.exceptions import ConfigError, MiraError, ModelError, missing_extra_message
 from mira.model_picker import pick_model
-from mira.pipeline.models import ModelRegistry
+from mira.model_store import find_model, list_models, pull
 from mira.pipeline.registry import register_command
+
+from ._terminal import is_interactive
 
 AVAILABLE_MODELS = {
     "mira_exp014.pt": {
@@ -82,21 +82,6 @@ AVAILABLE_MODELS = {
 }
 
 
-def _resolve_model_filename(model_name: str) -> str:
-    raw_path = Path(model_name)
-    if raw_path.parent == Path("."):
-        candidate = (DETECTION_DIR / raw_path).resolve()
-    else:
-        candidate = resolve_safe_path(raw_path, base_dir=ROOT_DIR)
-    try:
-        candidate.relative_to(DETECTION_DIR.resolve())
-    except ValueError:
-        raise ConfigError(f"Model path must be inside {DETECTION_DIR}: {model_name}") from None
-    if not candidate.is_file():
-        raise FileNotFoundError(candidate)
-    return candidate.name
-
-
 def resolve_detection_data_yaml(explicit_path=None):
     candidates = []
     if explicit_path:
@@ -127,23 +112,25 @@ def resolve_detection_data_yaml(explicit_path=None):
 
 
 def _pick_model_interactive(title="Available models"):
+    if not is_interactive():
+        raise MiraError("There is no terminal to show the model menu. Pass --model, for example --model exp019.")
+    from mira.pipeline.models import ModelRegistry  # imports OpenCV
+
     registry = ModelRegistry()
     registry.discover()
-    available_models = registry.list_models()
+    labels = {info["name"]: info["label"] for info in registry.list_models()}
+    names = []
+    for model in list_models():
+        if "classifier" not in model.name.lower():
+            names.append(model.name)
+            labels.setdefault(model.name, f"{model.size_mb:.2f} MB, {model.location}")
 
-    model_names = []
-    model_labels = {}
-    for model_info in available_models:
-        model_name = model_info["name"]
-        model_names.append(model_name)
-        model_labels[model_name] = model_info["label"]
-
-    return pick_model(model_names, labels=model_labels, title=title)
+    return pick_model(names, labels=labels, title=title)
 
 
 def _add_eval_yolo_args(parser):
     parser.add_argument(
-        "--model", type=str, default=None, nargs="?", help="Model filename. Omit to use interactive picker."
+        "--model", type=str, default=None, nargs="?", help="Model name or path. Omit to choose from a menu."
     )
     parser.add_argument("--data", type=str, default=None, help="Optional dataset YAML path.")
 
@@ -155,19 +142,7 @@ def cmd_eval_yolo(args):
         model = _pick_model_interactive("Available detection models")
         if model is None:
             sys.exit(0)
-    try:
-        model = _resolve_model_filename(model)
-    except (ConfigError, FileNotFoundError) as exc:
-        print(f"Error: Model file not found: {exc}")
-        sys.exit(1)
-    model_path = DETECTION_DIR / model
-    if not model_path.is_file():
-        from mira.logger import get_logger
-
-        logger = get_logger(__name__)
-        logger.error(f"Model file not found at {model_path}")
-        print(f"Error: Model file not found at {model_path}")
-        sys.exit(1)
+    model_path = find_model(model)
     try:
         from ultralytics import YOLO
     except ImportError:
@@ -182,7 +157,7 @@ def cmd_eval_yolo(args):
 
 def _add_live_args(parser):
     parser.add_argument(
-        "--model", type=str, default=None, nargs="?", help="Model filename. Omit to use interactive picker."
+        "--model", type=str, default=None, nargs="?", help="Model name or path. Omit to choose from a menu."
     )
     parser.add_argument("--camera", type=int, default=0, help="Camera device index (default: 0).")
     parser.add_argument(
@@ -225,9 +200,9 @@ def cmd_live(args):
         model = _pick_model_interactive("Available detection models")
         if model is None:
             sys.exit(0)
-    if "classifier" in model.lower():
-        print(f"ERROR: '{model}' is a classifier model, not a detector.")
-        sys.exit(1)
+    model_path = find_model(model)
+    if "classifier" in model_path.name.lower():
+        raise ModelError(f"'{model_path.name}' is a classifier model, not a detector.")
     from mira.inference_engine import InferenceEngine
 
     try:
@@ -238,7 +213,8 @@ def cmd_live(args):
         print(f"Error: Invalid resolution format '{args.resolution}'. Use WIDTHxHEIGHT (e.g., 640x480)")
         sys.exit(1)
     engine = InferenceEngine(
-        model_name=model,
+        model_name=model_path.name,
+        model_path=model_path,
         camera_index=args.camera,
         cam_width=width,
         cam_height=height,
@@ -251,28 +227,27 @@ def cmd_live(args):
 
 
 def _add_download_args(parser):
-    parser.add_argument("model_name", nargs="?", default=None, help="Bundled model filename (e.g. mira_exp014.pt).")
-    parser.add_argument("--all", action="store_true", help="List all bundled models.")
-    parser.add_argument("--list", action="store_true", dest="list_only", help="List bundled models.")
+    parser.add_argument("model_name", nargs="?", default=None, help="Model name, for example mira_exp014.pt.")
+    parser.add_argument("--all", action="store_true", help="List the bundled models.")
+    parser.add_argument("--list", action="store_true", dest="list_only", help="List the bundled models.")
 
 
-@register_command("download", "List models bundled with the installation", add_args=_add_download_args)
+@register_command("download", "Deprecated: use `mira pull` or `mira models`", add_args=_add_download_args)
 def cmd_download(args):
-    registry = ModelRegistry()
-    registry.discover()
-    bundled = {}
-    for model_info in registry.list_models():
-        bundled[model_info["name"]] = model_info
+    print("`mira download` is deprecated. Use `mira pull <name>` to fetch a model.", file=sys.stderr)
 
     if args.model_name and not args.all and not args.list_only:
-        if args.model_name not in bundled:
-            print(f"Model '{args.model_name}' is not bundled. Run 'mira models' to see available models.")
-            sys.exit(1)
-        print(f"{args.model_name} is already bundled at {bundled[args.model_name]['path']}")
+        try:
+            # Accepts the same short names as the other commands, so a bundled model is never downloaded again.
+            path = find_model(args.model_name)
+        except ModelError:
+            print(f"{args.model_name}: {pull(args.model_name)}")
+        else:
+            print(f"{path.name} is already available at {path}")
         return
 
     print("\n  Models bundled with mira-ai:")
-    for name, model in bundled.items():
-        print(f"  {name:<30} {model['label']}")
-    print("\n  No model download is required.")
-    return
+    for model in list_models():
+        if model.location == "bundled":
+            print(f"  {model.name:<30} {model.size_mb:.2f} MB")
+    print("\n  No download is needed for these. Fetch other published models with `mira pull <name>`.")

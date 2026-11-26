@@ -6,6 +6,7 @@ import platform
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -73,24 +74,28 @@ def check_environment() -> list[str]:
     if not info.has_opencv:
         warnings.append("OpenCV (cv2) is not installed. Camera and visualization will not work.")
 
-    if not _module_available("ultralytics"):
-        warnings.append("ultralytics is not installed. Model inference will not work.")
+    # ONNX Runtime alone runs the bundled .onnx model, so a missing torch is only a problem without it.
+    has_onnxruntime = _module_available("onnxruntime")
+    if not has_onnxruntime and not _module_available("ultralytics"):
+        warnings.append("Neither onnxruntime nor ultralytics is installed. Model inference will not work.")
 
     if info.is_raspberry_pi and not info.has_tflite_runtime and not info.has_tensorflow:
         warnings.append(
             "Raspberry Pi detected but no TFLite runtime found. Install tflite-runtime for edge deployment."
         )
 
-    if not info.has_torch and not info.has_tensorflow:
+    if not has_onnxruntime and not info.has_torch and not info.has_tensorflow:
         warnings.append("No deep learning framework (torch/tensorflow) found.")
 
     return warnings
 
 
 def _module_available(name: str) -> bool:
+    # Look the module up without importing it: importing torch or tensorflow takes seconds.
+    if name in sys.modules:
+        return sys.modules[name] is not None
     try:
-        __import__(name)
-        return True
+        return find_spec(name) is not None
     except (ImportError, AttributeError, OSError, ValueError):
         return False
 

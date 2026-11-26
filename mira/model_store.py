@@ -115,7 +115,7 @@ def find_model(name: str | Path) -> Path:
                 return path
     available = ", ".join(sorted({m.name for m in list_models()})) or "none"
     raise ModelError(
-        f"Model not found: {name}. Available: {available}. Fetch a published model with `mira models pull <name>`."
+        f"Model not found: {name}. Available: {available}. Fetch a published model with `mira pull <name>`."
     )
 
 

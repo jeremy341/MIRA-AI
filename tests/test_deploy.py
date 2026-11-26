@@ -105,12 +105,26 @@ def test_check_environment_no_opencv():
 
 
 def test_check_environment_no_frameworks():
-    with patch("mira.deploy.detect_hardware") as mock_detect:
+    with (
+        patch("mira.deploy.detect_hardware") as mock_detect,
+        patch("mira.deploy._module_available", return_value=False),
+    ):
         mock_detect.return_value = HardwareInfo(
             platform="linux", arch="x86_64", has_opencv=True, has_torch=False, has_tensorflow=False
         )
         warnings = check_environment()
         assert any("deep learning framework" in w for w in warnings)
+
+
+def test_check_environment_onnxruntime_alone_is_enough():
+    with (
+        patch("mira.deploy.detect_hardware") as mock_detect,
+        patch("mira.deploy._module_available", side_effect=lambda name: name == "onnxruntime"),
+    ):
+        mock_detect.return_value = HardwareInfo(
+            platform="linux", arch="x86_64", has_opencv=True, has_torch=False, has_tensorflow=False
+        )
+        assert check_environment() == []
 
 
 def test_check_environment_healthy():
