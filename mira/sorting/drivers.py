@@ -112,9 +112,10 @@ class SerialDriver:
     def __init__(self, port: str, baudrate: int = 115200, template: str = "SORT {bin}\n", serial_module=None):
         if serial_module is None:
             try:
-                import serial as serial_module  # pyserial
+                import serial  # pyserial
             except ImportError as exc:
                 raise RuntimeError("The serial driver needs pyserial. Install it with: pip install pyserial") from exc
+            serial_module = serial
         self.template = template
         self._port = serial_module.Serial(port, baudrate, timeout=1)
 

@@ -27,8 +27,10 @@ WARNING = "Speed numbers are for this machine and say nothing about accuracy."
 
 def synthetic_test_image() -> np.ndarray:
     """Return a deterministic 640x480 BGR test frame without requiring image files."""
-    y, x = np.indices((480, 640), dtype=np.uint16)
-    image = np.empty((480, 640, 3), dtype=np.uint8)
+    grid: np.ndarray = np.indices((480, 640), dtype=np.uint16)
+    y: np.ndarray = grid[0]
+    x: np.ndarray = grid[1]
+    image: np.ndarray = np.empty((480, 640, 3), dtype=np.uint8)
     image[:, :, 0] = (x + y) % 256
     image[:, :, 1] = (x * 3 + 29) % 256
     image[:, :, 2] = (y * 5 + 71) % 256

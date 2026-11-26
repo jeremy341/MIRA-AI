@@ -142,16 +142,16 @@ class Detector:
 
         One image gives one `Result`; a folder or a list gives a list of results.
         """
-        if isinstance(source, (list, tuple)):
+        if isinstance(source, list | tuple):
             return [self._predict_one(item, conf, iou, keep_image) for item in source]
-        if isinstance(source, (str, Path)) and Path(source).is_dir():
+        if isinstance(source, str | Path) and Path(source).is_dir():
             return [self._predict_one(p, conf, iou, keep_image) for p in list_images(Path(source))]
         return self._predict_one(source, conf, iou, keep_image)
 
     __call__ = predict
 
     def _predict_one(self, item: Any, conf: float | None, iou: float | None, keep_image: bool) -> Result:
-        if isinstance(item, (str, Path)):
+        if isinstance(item, str | Path):
             path = Path(item)
             if not path.is_file():
                 raise MiraError(f"File not found: {path}")
@@ -198,7 +198,7 @@ class Detector:
 
         if isinstance(source, str) and source.isdigit():
             source = int(source)
-        if isinstance(source, (str, Path)):
+        if isinstance(source, str | Path):
             path = Path(source)
             if path.is_dir():
                 for index, image_path in enumerate(list_images(path)):

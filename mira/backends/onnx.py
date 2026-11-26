@@ -115,7 +115,7 @@ def _read_names(session) -> list[str]:
             parsed = ast.literal_eval(raw)
             if isinstance(parsed, dict):
                 return [str(parsed[key]) for key in sorted(parsed)]
-            if isinstance(parsed, (list, tuple)):
+            if isinstance(parsed, list | tuple):
                 return [str(name) for name in parsed]
         except (ValueError, SyntaxError):
             pass

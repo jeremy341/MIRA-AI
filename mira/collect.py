@@ -274,10 +274,10 @@ def check_data(dataset_dir: str | Path) -> DataCheckReport:
         report.errors.append("No images found in images directory")
     report.images_without_labels = [str(path) for stem, path in images.items() if stem not in labels]
     report.labels_without_images = [str(path) for stem, path in labels.items() if stem not in images]
-    for path in report.images_without_labels:
-        report.errors.append(f"Image has no matching label file: {path}")
-    for path in report.labels_without_images:
-        report.errors.append(f"Label has no matching image: {path}")
+    for image_file in report.images_without_labels:
+        report.errors.append(f"Image has no matching label file: {image_file}")
+    for label_file in report.labels_without_images:
+        report.errors.append(f"Label has no matching image: {label_file}")
 
     for stem in images:
         label_path = labels.get(stem)
