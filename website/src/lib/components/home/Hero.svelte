@@ -131,7 +131,7 @@
     }
     .hero-mark {
       /* As large as the window allows: limited by its width, and by its height so that the wave stays below. */
-      --logo: min(47vw, max(22rem, calc(100svh - 11.5rem)), 76rem);
+      --logo: min(42vw, max(22rem, calc(100svh - 11.5rem)), 68rem);
       position: absolute;
       top: 50%;
       /* The corners are drawn a tenth inside the box, so the box may reach past the window edge. */
