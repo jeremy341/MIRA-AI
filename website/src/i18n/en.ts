@@ -16,7 +16,7 @@ export const en = {
     title: "MIRA: Machine Intelligence for Recycling Automation",
     description:
       "MIRA is an open-source detector for glass, metal, paper, plastic and trash in camera images, built by one student for Jugend forscht 2027. Experiments, honest limits and the mira-ai Python package.",
-    ogTagline: "A waste detector, with its numbers and its limits",
+    ogTagline: "waste detection for glass, metal, paper, plastic and trash",
     pages: {
       research: {
         title: "Research",

@@ -2,12 +2,16 @@ import { getDictionary } from "../i18n";
 import { alternatesFor, type Locale } from "../i18n/config";
 import { SITE_URL } from "./site";
 
-/** Size of the share cards in `static/og-en.png` and `static/og-de.png`. */
+/** Size of the share cards in `static/`. */
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
-/** Static share card per language. A real `.png` file so every host serves it with an image content type. */
+/**
+ * Static share card per language. A real `.png` file so every host serves it with an image content type.
+ * Chat apps and social networks keep a card by its address, so raise the version whenever the art changes.
+ * The source art is `scripts/og/og-<lang>.svg`.
+ */
 export function ogImagePath(lang: Locale): string {
-  return `/og-${lang}.png`;
+  return `/og-${lang}-v2.png`;
 }
 
 export type PageMeta = {

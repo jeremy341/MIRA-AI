@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDictionary, LOCALES } from "../i18n";
+import { existsSync } from "node:fs";
 import { ogImagePath, pageMetadata } from "./metadata";
 import { SITE_URL } from "./site";
 
@@ -46,8 +47,15 @@ describe("pageMetadata", () => {
     expect(meta.hreflang["x-default"]).toBe(`${SITE_URL}/`);
   });
 
+  it("has the card it points to, and the source art, in the repository", () => {
+    for (const lang of ["en", "de"] as const) {
+      expect(existsSync(new URL(`../../static${ogImagePath(lang)}`, import.meta.url)), lang).toBe(true);
+      expect(existsSync(new URL(`../../scripts/og/og-${lang}.svg`, import.meta.url)), lang).toBe(true);
+    }
+  });
+
   it("uses a static png per language", () => {
-    expect(ogImagePath("en")).toBe("/og-en.png");
-    expect(ogImagePath("de")).toBe("/og-de.png");
+    expect(ogImagePath("en")).toBe("/og-en-v2.png");
+    expect(ogImagePath("de")).toBe("/og-de-v2.png");
   });
 });

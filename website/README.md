@@ -52,7 +52,7 @@ src/
     +error.svelte          the same 404 for client side navigation outside a language
     [lang=lang]/           every real page. +layout.svelte: skip link, header, footer. +error.svelte: 404 inside a language
     sitemap.xml/, robots.txt/   prerendered endpoints
-static/                    mira.svg, og-en.png, og-de.png, figures/ (real photos, CREDITS.md, charts)
+static/                    mira.svg, share cards (og-<lang>-v2.png), figures/ (real photos, CREDITS.md, charts)
   src/lib/figures-data/     detections.json, imported at build time (not a public asset)
 vercel.json                clean URLs, redirects from the old .html URLs, security and cache headers
 ```
@@ -109,13 +109,13 @@ Pages live under `src/routes/[lang=lang]/` (`en` or `de`). The matcher makes eve
 
 Visible copy lives only in the dictionaries (`src/i18n/en.ts`, `de.ts`, and `docs/`, `research/`, `package/`, `not-found.ts`). `en.ts` defines the shape and `de.ts` is typed `Dictionary`, so a missing key fails `pnpm check`; the parity tests also check placeholders, markers, code spans, empty strings and dashes. Use `fmt()`, `formatScoreLocale()`, `formatInt()` for numbers and `localePath(lang, "/research")` for links. `<Rich text={...} />` renders `==marker==`, `` `code` `` and `[label](href)` (internal links get the language prefix); it never uses `{@html}`.
 
-To add a language: add the code to `LOCALES` (`src/i18n/config.ts`), copy `de.ts` to the new file and translate (and the same for `docs/`, `research/`, `package/`, `not-found.ts`), register it in the `index.ts` files, add `og-<lang>.png` to `static/` and the Open Graph locale in `src/lib/metadata.ts`, check the `lang === "de"` number formats, then add `common.languageNames` everywhere.
+To add a language: add the code to `LOCALES` (`src/i18n/config.ts`), copy `de.ts` to the new file and translate (and the same for `docs/`, `research/`, `package/`, `not-found.ts`), register it in the `index.ts` files, add `og-<lang>-v2.png` to `static/` and the Open Graph locale in `src/lib/metadata.ts`, check the `lang === "de"` number formats, then add `common.languageNames` everywhere.
 
 The language switch keeps the URL `#hash` (read from `location` on the client, updated on `hashchange` and after navigation). `<html lang>` is set at build time by `hooks.server.ts` and updated on the client after a client-side language switch.
 
 ## Metadata, sitemap, robots
 
-Each indexable localized page renders `<Seo lang path title description />` once. It writes the title, description, canonical, hreflang (`en`, `de`, `x-default`), Open Graph, Twitter card and JSON-LD tags. The JSON-LD connects the page and website to the MIRA `SoftwareApplication`, its GitHub source, PyPI package and Hugging Face model repository, and cites the experiment log and dataset origins. Home and Research also identify the EXP-019 mAP50 result with its validation split, image count and real-world accuracy caveat. The root language selector has its own descriptive metadata and the same software identity graph. No FAQ markup is emitted because the site has no FAQ page. Home keeps its title, other pages get ` | MIRA`. Share cards are `static/og-en.png` and `og-de.png` (1200 x 630); the HTML sources for them are in `scripts/og/` (render each at 1200 x 630 in a browser). `SITE_URL` in `src/lib/site.ts` is the single place for the domain. `sitemap.xml` and `robots.txt` are prerendered from `src/lib/sitemap-data.ts`.
+Each indexable localized page renders `<Seo lang path title description />` once. It writes the title, description, canonical, hreflang (`en`, `de`, `x-default`), Open Graph, Twitter card and JSON-LD tags. The JSON-LD connects the page and website to the MIRA `SoftwareApplication`, its GitHub source, PyPI package and Hugging Face model repository, and cites the experiment log and dataset origins. Home and Research also identify the EXP-019 mAP50 result with its validation split, image count and real-world accuracy caveat. The root language selector has its own descriptive metadata and the same software identity graph. No FAQ markup is emitted because the site has no FAQ page. Home keeps its title, other pages get ` | MIRA`. Share cards are `static/og-en-v2.png` and `og-de-v2.png` (1200 x 630). They are screenshots of `scripts/og/og-<lang>.svg` (open it in Chrome at 1200 x 630), which has the fonts inside. Apps keep a card by its address, so when the art changes, raise the `-v2` in `ogImagePath` (`src/lib/metadata.ts`). `SITE_URL` in `src/lib/site.ts` is the single place for the domain. `sitemap.xml` and `robots.txt` are prerendered from `src/lib/sitemap-data.ts`.
 
 ## 404
 
