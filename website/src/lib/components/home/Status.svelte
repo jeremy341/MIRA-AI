@@ -10,10 +10,10 @@
     PYPI_LATEST_VERSION,
     PYPI_URL
   } from '$lib/site';
-  import Chapter from '../Chapter.svelte';
   import ExtLink from '../ExtLink.svelte';
-  import Prose from '../Prose.svelte';
   import Rich from '../Rich.svelte';
+  import RuleList from '../RuleList.svelte';
+  import HomeSection from './HomeSection.svelte';
 
   let { dict }: { dict: Dictionary } = $props();
 
@@ -28,49 +28,41 @@
   ]);
 </script>
 
-{#snippet bullets(items: readonly string[])}
-  <ul class="space-y-2.5 text-[1.0625rem] leading-snug text-ink-soft marker:text-ink">
-    {#each items as item (item)}
-      <li class="ml-5 list-disc pl-1"><Rich text={item} /></li>
-    {/each}
-  </ul>
-{/snippet}
-
-<Chapter id="status" title={t.title}>
-  <div class="grid gap-10 md:grid-cols-2 md:gap-16">
-    <div>
-      <h3 class="font-serif text-title text-ink">{t.worksTitle}</h3>
-      <div class="mt-4">{@render bullets(t.works)}</div>
+<HomeSection id="status" title={t.title}>
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-2 lg:gap-16">
+    <div class="min-w-0">
+      <h3 class="text-[1.375rem] font-semibold text-brand-ink">{t.worksTitle}</h3>
+      <RuleList items={t.works} done />
     </div>
-    <div>
-      <h3 class="font-serif text-title text-ink">{t.openTitle}</h3>
-      <div class="mt-4">{@render bullets(t.open)}</div>
+    <div class="min-w-0">
+      <h3 class="text-[1.375rem] font-semibold text-brand-ink">{t.openTitle}</h3>
+      <RuleList items={t.open} done={false} />
     </div>
   </div>
 
-  <Prose class="mt-10 border-t border-rule pt-8">
-    <p><Rich text={t.planned} /></p>
-  </Prose>
+  <p class="mt-8 rounded-2xl bg-tint px-5 py-4 text-[0.9375rem] leading-[1.6] text-brand-ink sm:px-7">
+    <Rich text={t.planned} />
+  </p>
 
-  <div class="mt-10 grid gap-10 border-t border-ink pt-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-16">
-    <div>
-      <h3 class="font-serif text-title text-ink">{t.whoTitle}</h3>
-      <Prose class="mt-3">
+  <div class="mt-16 grid grid-cols-[minmax(0,1fr)] gap-10 sm:mt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+    <div class="min-w-0">
+      <h3 class="section-title text-ink">{t.whoTitle}</h3>
+      <div class="mt-5 space-y-3 text-[1rem] leading-[1.65] text-ink-soft">
         <p><Rich text={t.who} /></p>
         <p><Rich text={t.transparency} /></p>
         <p><ExtLink href={LICENSE_URL} {hint}>{t.licence}</ExtLink></p>
-      </Prose>
+      </div>
     </div>
-    <div>
-      <h3 class="font-serif text-title text-ink">{t.linksTitle}</h3>
-      <ul class="mt-3 space-y-3.5">
+    <div class="min-w-0">
+      <h3 class="text-[1.375rem] font-semibold text-brand-ink">{t.linksTitle}</h3>
+      <ul class="mt-4 divide-y divide-rule border-y border-rule">
         {#each links as link (link.href)}
-          <li class="text-[0.9375rem] leading-snug">
-            <ExtLink href={link.href} {hint} class="font-medium">{link.name}</ExtLink>
-            <span class="block text-ink-soft">{link.text}</span>
+          <li class="py-4 leading-snug">
+            <ExtLink href={link.href} {hint} class="text-[1.0625rem] font-semibold">{link.name}</ExtLink>
+            <span class="mt-1 block text-[0.9375rem] text-ink-soft">{link.text}</span>
           </li>
         {/each}
       </ul>
     </div>
   </div>
-</Chapter>
+</HomeSection>

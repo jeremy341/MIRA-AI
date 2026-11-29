@@ -53,7 +53,7 @@
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (hit) active = hit.target.id;
       },
-      { rootMargin: '-96px 0px -65% 0px', threshold: 0 }
+      { rootMargin: `-${6 * parseFloat(getComputedStyle(document.documentElement).fontSize)}px 0px -65% 0px`, threshold: 0 }
     );
     targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
@@ -189,6 +189,15 @@
       max-width: none;
       padding-inline: 0;
     }
+  }
+
+  :global(.research-article [role='note']) {
+    float: none;
+    width: auto;
+    margin: 1.25rem 0;
+    padding: 0 0 0 0.75rem;
+    border-top: 0;
+    border-left: 2px solid var(--brand);
   }
 
   :global(html:has(#research-menu[open])) {

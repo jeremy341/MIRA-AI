@@ -1,11 +1,13 @@
 <script lang="ts">
   import { getDictionary } from '$i18n';
   import { localePath } from '$i18n/config';
-  import CodeBlock from '$lib/components/docs/CodeBlock.svelte';
+  import DocIcon from '$lib/components/docs/DocIcon.svelte';
   import Inline from '$lib/components/docs/Inline.svelte';
-  import { codeLabelsFor } from '$lib/components/docs/labels';
+  import { docIcon } from '$lib/components/docs/labels';
+  import CopyCommand from '$lib/components/CopyCommand.svelte';
   import ExtLink from '$lib/components/ExtLink.svelte';
   import Heading from '$lib/components/Heading.svelte';
+  import PagePanel from '$lib/components/PagePanel.svelte';
   import Seo from '$lib/components/Seo.svelte';
   import { docPath } from '$lib/docs-content';
   import { GITHUB_URL, INSTALL_COMMAND } from '$lib/site';
@@ -17,64 +19,69 @@
   const dict = $derived(getDictionary(lang));
   const meta = $derived(dict.meta.pages.docs);
   const groups = $derived(data.groups);
-  const codeLabels = $derived(codeLabelsFor(lang, ui));
-
-  /** Running page number across groups, so the index reads 01 to 12. */
-  const offsets = $derived(
-    groups.map((_, position) => groups.slice(0, position).reduce((sum, entry) => sum + entry.pages.length, 0))
-  );
 </script>
 
 <Seo {lang} path="/docs" title={meta.title} description={meta.description} />
 
-<article aria-labelledby="docs-title" class="min-w-0 pt-10 pb-20 lg:col-start-2 lg:row-start-1 lg:pt-12 xl:col-span-2">
-  <Heading id="docs-title" as="h1" size="display" class="text-ink">{ui.index.title}</Heading>
-  <p class="mt-5 max-w-[56ch] font-serif text-lede text-ink-soft"><Inline text={ui.index.lede} {lang} /></p>
-
-  <div class="mt-8 max-w-[34rem]">
-    <CodeBlock code={INSTALL_COMMAND} label={ui.index.installLabel} labels={codeLabels} />
-    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <a href={localePath(lang, docPath('quickstart'))} class="btn btn-primary btn-lg">{ui.index.start}</a>
-      <a href={localePath(lang, docPath('cli'))} class="btn btn-secondary btn-lg px-1">{ui.index.cli}</a>
-    </div>
-    <p class="mt-5 text-[0.875rem] text-muted-foreground [@media(hover:none)]:hidden">
-      {ui.index.pressKey}
-      <kbd class="border border-rule px-1.5 py-0.5 font-mono text-[0.75rem] text-ink">Alt</kbd> +
-      <kbd class="border border-rule px-1.5 py-0.5 font-mono text-[0.75rem] text-ink">/</kbd>
-      {ui.index.toSearch}
-    </p>
+<div class="mx-auto w-full max-w-[76rem] px-5 pb-24 sm:px-8">
+  <div class="mx-auto max-w-[62rem] pt-2 lg:pt-4">
+    <PagePanel titleId="docs-title" title={ui.index.title}>
+      <p class="mt-4 max-w-[50ch] text-[1.125rem] leading-[1.6] text-on-brand-soft"><Inline text={ui.index.lede} {lang} /></p>
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href={localePath(lang, docPath('quickstart'))} class="btn btn-light btn-lg">{ui.index.start}</a>
+        <a href={localePath(lang, docPath('cli'))} class="btn btn-quiet btn-lg">{ui.index.cli}</a>
+      </div>
+      <CopyCommand
+        command={INSTALL_COMMAND}
+        label={dict.home.hero.copyLabel}
+        labels={dict.common.copy}
+        tone="deep"
+        class="mt-4 max-w-[25rem]"
+      />
+    </PagePanel>
   </div>
 
-  <div class="mt-16 border-t border-ink">
-    {#each groups as entry, groupIndex (entry.group)}
-      <section
-        aria-labelledby="group-{entry.group}"
-        class="grid gap-x-10 border-b border-rule py-8 md:grid-cols-[11rem_minmax(0,1fr)]"
+  <section aria-label={ui.index.start} class="mx-auto mt-8 grid max-w-[62rem] gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {#each ui.index.quick as card (card.slug)}
+      <a
+        href={localePath(lang, docPath(card.slug))}
+        class="group rounded-2xl bg-tint p-5 transition-colors duration-(--dur-fast) hover:bg-tint-strong"
       >
-        <Heading id="group-{entry.group}" as="h2" size="title" class="text-ink">{ui.groups[entry.group]}</Heading>
-        <ol class="mt-4 md:mt-0">
-          {#each entry.pages as item, pageIndex (item.slug)}
-            <li class="grid grid-cols-[2rem_minmax(0,1fr)] {pageIndex > 0 ? 'border-t border-rule/70' : ''}">
-              <span aria-hidden="true" class="tabular pt-[1.0625rem] text-[0.8125rem] text-muted-foreground">
-                {String(offsets[groupIndex] + pageIndex + 1).padStart(2, '0')}
-              </span>
-              <a href={localePath(lang, docPath(item.slug))} class="group block py-3.5">
-                <span
-                  class="font-serif text-[1.1875rem] leading-snug font-medium text-ink group-hover:bg-marker group-focus-visible:bg-marker"
-                >
-                  {item.title}
-                </span>
-                <span class="mt-1 block max-w-[52ch] text-[0.9375rem] leading-[1.55] text-ink-soft">{item.summary}</span>
-              </a>
-            </li>
-          {/each}
-        </ol>
-      </section>
+        <span class="mb-4 grid size-10 place-items-center rounded-lg bg-brand text-white">
+          <DocIcon name={docIcon(card.slug)} size={20} />
+        </span>
+        <span class="block text-[1.0625rem] font-semibold text-brand-ink">{card.title}</span>
+        <span class="mt-1 block text-[0.9375rem] leading-[1.5] text-ink-soft">{card.text}</span>
+      </a>
     {/each}
-  </div>
+  </section>
 
-  <p class="mt-10 max-w-[62ch] text-[0.875rem] leading-6 text-muted-foreground">
+  <section aria-labelledby="browse-title" class="mx-auto mt-16 max-w-[62rem]">
+    <Heading id="browse-title" as="h2" size="heading" class="text-ink">{ui.index.browse}</Heading>
+    <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {#each groups as entry (entry.group)}
+        <section aria-labelledby="group-{entry.group}" class="card p-5">
+          <h3 id="group-{entry.group}" class="mb-3 text-[1.0625rem] font-semibold text-brand-ink">{ui.groups[entry.group]}</h3>
+          <ul class="space-y-0.5">
+            {#each entry.pages as item (item.slug)}
+              <li>
+                <a
+                  href={localePath(lang, docPath(item.slug))}
+                  class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[0.9375rem] text-ink-soft transition-colors duration-(--dur-fast) hover:bg-tint hover:text-brand-ink"
+                >
+                  <DocIcon name={docIcon(item.slug)} size={17} />
+                  {item.title}
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/each}
+    </div>
+  </section>
+
+  <p class="mx-auto mt-12 max-w-[62rem] text-[0.875rem] leading-6 text-muted-foreground">
     {ui.index.issuesLead}
     <ExtLink href="{GITHUB_URL}/issues" hint={dict.common.opensInNewTab} class="text-ink">{ui.index.issuesLink}</ExtLink>{ui.index.issuesTail}
   </p>
-</article>
+</div>

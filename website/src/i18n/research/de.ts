@@ -31,6 +31,22 @@ export const de: ResearchDictionary = {
       data: "Daten und Nachvollziehbarkeit",
     },
   },
+  overview: {
+    resultTitle: "Das Ergebnis in einer Abbildung",
+    resultNote: "Das sind Validierungswerte auf Fotos, kein Test mit einer echten Kamera.",
+    cardsTitle: "Den Bericht lesen",
+    read: "Lesen",
+    cards: {
+      question: "Die Frage, die fünf Klassen und wie die Werte gemessen werden.",
+      tried: "Die vier Modelle und die Datensätze, die ich probiert habe, und warum mehr Daten nicht halfen.",
+      results: "Der Hauptwert, die Tabelle pro Klasse und wo Kunststoff schiefgeht.",
+      runs: "Alle 19 Experimente in einer Tabelle, mit Aufbau und Ergebnis.",
+      photos: "Echte Fotos mit den Boxen des Modells und die Fälle, in denen es scheitert.",
+      edge: "Export für kleine Geräte und was noch nicht gemessen wurde.",
+      limits: "Was die Zahlen nicht zeigen und was als Nächstes kommt.",
+      data: "Woher die Daten stammen und wie sich die Läufe wiederholen lassen.",
+    },
+  },
   question: {
     title: "Frage und Aufbau",
     p1: "Kann ein kleines Modell auf einem Kamerabild Glas, Metall, Papier, Kunststoff und Restmüll unterscheiden, und das gut genug, um als Auge eines Sortierroboters zu dienen?",
@@ -112,7 +128,7 @@ export const de: ResearchDictionary = {
     p1: "Auf dem bereinigten Datensatz erreichte YOLO11n in EXP-018 {exp018} mAP50 und bei der Wiederholung als EXP-019 {exp019}. Die frühere Basis mit zusammengeführten Daten, EXP-014, kam auf {exp014}.",
     chartAria: "Balkendiagramm der mAP50: EXP-014 {exp014}, EXP-018 {exp018}, EXP-019 {exp019}.",
     chartRows: [
-      { id: "EXP-014", note: "zusammengeführte Quellen" },
+      { id: "EXP-014", note: "zusammen\u00adgeführte Quellen" },
       { id: "EXP-018", note: "bereinigt und ausbalanciert" },
       { id: "EXP-019", note: "Wiederholung von EXP-018" },
     ],
