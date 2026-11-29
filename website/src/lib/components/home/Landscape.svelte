@@ -63,39 +63,6 @@
 
     <figcaption class="mt-4 text-[0.875rem] leading-snug text-ink-soft">{l.caption}</figcaption>
   </figure>
-
-  <details class="card on-light mt-4 px-5 py-3.5">
-    <summary class="cursor-pointer text-[0.9375rem] font-medium text-ink">{l.tableSummary}</summary>
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div role="region" aria-label={l.tableCaption} tabindex="0" class="mt-3 overflow-x-auto">
-      <table class="w-full min-w-[34rem] border-collapse text-left text-[0.875rem]">
-        <caption class="sr-only">{l.tableCaption}</caption>
-        <thead>
-          <tr class="border-b border-rule bg-sunken/50 text-[0.8125rem] text-ink">
-            <th scope="col" class="px-3 py-2 font-semibold">{l.columns.experiment}</th>
-            <th scope="col" class="px-3 py-2 font-semibold">{l.columns.stage}</th>
-            <th scope="col" class="px-3 py-2 font-semibold">{l.columns.metric}</th>
-            <th scope="col" class="px-3 py-2 text-right font-semibold">{l.columns.value}</th>
-            <th scope="col" class="px-3 py-2 font-semibold">{l.columns.split}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each rows as row (row.id)}
-            <tr class="border-b border-rule/70 align-top last:border-b-0">
-              <th scope="row" class="px-3 py-2 text-left font-normal">
-                <span class="font-mono text-ink">{row.id}</span>
-                <span class="block text-[0.8125rem] text-ink-soft">{row.model}</span>
-              </th>
-              <td class="px-3 py-2 text-ink-soft">{l.stageNames[row.stage]}</td>
-              <td class="px-3 py-2 text-ink-soft">{row.value === null ? l.noScore : row.metric}</td>
-              <td class="px-3 py-2 text-right font-mono tabular text-ink">{row.value === null ? '' : row.valueText}</td>
-              <td class="px-3 py-2 text-ink-soft">{row.split}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  </details>
 </HomeSection>
 
 <div class="on-brand">
