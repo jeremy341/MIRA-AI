@@ -12,7 +12,7 @@ export const de: Dictionary = {
     title: "MIRA: Machine Intelligence for Recycling Automation",
     description:
       "MIRA ist ein Open-Source-Modell, das Glas, Metall, Papier, Kunststoff und Restmüll in Kamerabildern erkennt. Ein Projekt von einem Schüler für Jugend forscht 2027, mit Experimenten, ehrlichen Grenzen und dem Python-Paket mira-ai.",
-    ogTagline: "Ein Müll-Detektor, mit seinen Zahlen und seinen Grenzen",
+    ogTagline: "Abfallerkennung für Glas, Metall, Papier, Kunststoff und Restmüll",
     pages: {
       research: {
         title: "Forschung",
