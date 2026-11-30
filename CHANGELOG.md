@@ -6,6 +6,21 @@ All notable changes to MIRA are recorded here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0rc1] (release candidate)
+
+### Changed
+- Benchmark CLI and dashboard require an explicit dataset split. Add
+  `--split train|val|test` to CLI invocations and select the matching split
+  in the dashboard. API callers must supply `split` when creating a
+  benchmark run. A missing split or label file now fails; training data
+  is never substituted for validation or test data.
+- First-party CLI, dashboard and benchmark inference share the same
+  Ultralytics detector path. Still images do not update the camera tracker.
+
+### Fixed
+- Third-party model inference supports non-max suppression in both the
+  older and newer Ultralytics module locations.
+
 ## [1.1.0] - 2026-11-25
 
 ### Added
