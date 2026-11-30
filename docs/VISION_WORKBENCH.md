@@ -16,7 +16,7 @@ names:
   1: circle
 ```
 
-Use corresponding YOLO box annotations under `labels/train` and `labels/val`. Keep training, validation, and test images separate. On Windows, a root such as `C:/datasets/shapes` works in the YAML. You can preview the dataset declaration without loading a model, then train:
+Prepare the dataset locally and remove any `download` hook from its YAML. Use corresponding YOLO box annotations under `labels/train` and `labels/val`. Keep training, validation, and test images separate. On Windows, a root such as `C:/datasets/shapes` works in the YAML. You can preview the dataset declaration without loading a model, then train:
 
 ```sh
 mira train --dataset /absolute/path/to/my-dataset/dataset.yaml --dry-run

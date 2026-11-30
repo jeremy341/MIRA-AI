@@ -32,6 +32,7 @@ def test_custom_labels_use_numeric_class_id_order(tmp_path):
         ({"names": ["square", ""]}, "non-empty class labels"),
         ({"nc": 5}, "does not match"),
         ({"val": None}, "must declare.*'val'"),
+        ({"download": "external-hook"}, "must not include a download hook"),
     ],
 )
 def test_invalid_custom_dataset_rejected(tmp_path, override, match):

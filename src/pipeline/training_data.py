@@ -17,6 +17,9 @@ def load_detection_training_classes(dataset: str | Path) -> list[str]:
     if not isinstance(data, dict):
         raise ConfigError(f"Detection dataset '{path}' must be a YAML mapping.")
 
+    if data.get("download"):
+        raise ConfigError(f"Detection dataset '{path}' must not include a download hook. Prepare the data locally.")
+
     for split in ("train", "val"):
         value = data.get(split)
         paths = value if isinstance(value, list) else [value]
