@@ -105,7 +105,11 @@ def build_inference_result(
     model_name,
     confidence_limit=None,
 ):
-    from ultralytics.utils.ops import non_max_suppression
+    try:
+        from ultralytics.utils.ops import non_max_suppression
+    except ImportError:
+        # Current Ultralytics releases moved NMS to a dedicated module.
+        from ultralytics.utils.nms import non_max_suppression
 
     top, bottom, left, right, scale, width, height = preprocess_info
     threshold = confidence if confidence_limit is None else min(confidence, confidence_limit)

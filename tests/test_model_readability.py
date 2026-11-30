@@ -93,16 +93,25 @@ def test_build_inference_result_keeps_nms_options_and_dict_name_fallback():
     }
 
 
-def test_build_inference_result_caps_confidence_and_supports_name_lists():
+@pytest.mark.parametrize("nms_module", ["ops", "nms"])
+def test_build_inference_result_caps_confidence_and_supports_name_lists(nms_module):
     calls = []
     ops = types.ModuleType("ultralytics.utils.ops")
-    ops.non_max_suppression = lambda raw, **kwargs: calls.append(kwargs) or [torch.empty((0, 6))]
+    nms = types.ModuleType("ultralytics.utils.nms")
+    target = ops if nms_module == "ops" else nms
+    target.non_max_suppression = lambda raw, **kwargs: calls.append(kwargs) or [torch.empty((0, 6))]
     utils = types.ModuleType("ultralytics.utils")
     utils.__path__ = []
     ultralytics = types.ModuleType("ultralytics")
     ultralytics.__path__ = []
     with patch.dict(
-        sys.modules, {"ultralytics": ultralytics, "ultralytics.utils": utils, "ultralytics.utils.ops": ops}
+        sys.modules,
+        {
+            "ultralytics": ultralytics,
+            "ultralytics.utils": utils,
+            "ultralytics.utils.ops": ops,
+            "ultralytics.utils.nms": nms,
+        },
     ):
         result = models.build_inference_result(
             image="x",
