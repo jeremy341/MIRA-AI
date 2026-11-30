@@ -5,6 +5,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from .detector import class_id_to_name as class_id_to_name, iter_yolo_detections
+
 # Per-class colors (BGR format for OpenCV)
 CLASS_COLORS: dict[str, tuple[int, int, int]] = {
     "glass": (0, 255, 0),
@@ -13,13 +15,6 @@ CLASS_COLORS: dict[str, tuple[int, int, int]] = {
     "plastic": (255, 255, 0),
     "trash": (128, 0, 128),
 }
-
-
-def class_id_to_name(class_id: int, class_names: list[str] | None = None) -> str:
-    available_names = class_names or []
-    if 0 <= class_id < len(available_names):
-        return available_names[class_id]
-    return f"class_{class_id}"
 
 
 def draw_boxes(
@@ -31,33 +26,13 @@ def draw_boxes(
 ) -> np.ndarray:
     frame_height, frame_width = frame.shape[:2]
 
-    if not results:
-        return frame
-    if len(results) == 0:
-        return frame
-    if results[0].boxes is None:
-        return frame
-    if len(results[0].boxes) == 0:
-        return frame
-
-    boxes = results[0].boxes
-    for box in boxes:
-        if box.conf is None or len(box.conf) == 0:
-            continue
-        confidence = float(box.conf[0])
+    for detection in iter_yolo_detections(results, class_names):
+        confidence = detection.confidence
         if confidence < conf_threshold:
             continue
 
-        coordinates = box.xyxy[0].cpu().numpy().astype(int)
-        x1, y1, x2, y2 = coordinates
-        if box.cls is None or len(box.cls) == 0:
-            continue
-        class_id = int(box.cls[0])
-        if class_names:
-            available_names = class_names
-        else:
-            available_names = results[0].names
-        class_name = class_id_to_name(class_id, available_names)
+        x1, y1, x2, y2 = map(int, detection.bbox)
+        class_name = detection.class_name
 
         x1 = max(0, x1)
         y1 = max(0, y1)

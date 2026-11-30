@@ -8,13 +8,12 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
-import numpy as np
 import psutil
-from PIL import Image, ImageOps
 
 from ultralytics import YOLO
 from src.config import BYTE_TRACK_CONFIG_PATH as BYTE_TRACK_CONFIG_PATH
 from src.config import CLASS_NAMES, DETECTION_DIR, get_tflite_imgsz
+from src.detector import PREVIEW_SIZE, class_id_to_name, decode_still_image, run_yolo
 from src.hardware import USBCamera
 from src.logger import get_logger
 from src.dashboard.backend.models import Detection, SystemMetrics, Statistics, SystemStatus, ModelConfig
@@ -192,24 +191,13 @@ class CameraService:
                     self._image_detection_active = False
 
     def _predict_image(self, payload: bytes, confidence: float, config: ModelConfig):
-        try:
-            with Image.open(BytesIO(payload), formats=["JPEG", "PNG"]) as source:
-                if source.width * source.height > 16_000_000:
-                    raise ValueError("Choose an image no larger than 16 megapixels.")
-                image = ImageOps.exif_transpose(source).convert("RGB")
-        except Image.DecompressionBombError as exc:
-            raise ValueError("Choose an image no larger than 16 megapixels.") from exc
-        except (OSError, SyntaxError) as exc:
-            raise ValueError("Choose a valid JPEG or PNG image.") from exc
-
-        image.thumbnail((1280, 1280))
+        image, frame = decode_still_image(BytesIO(payload), thumbnail=PREVIEW_SIZE)
         if self._loaded_model_name == config.name:
             model = self.model
             image_size = self.img_size
         else:
             model, _, _, image_size = self._load_model(config.name, config)
-        frame = np.asarray(image)[:, :, ::-1].copy()
-        results = model.predict(frame, imgsz=image_size, conf=confidence, iou=config.iou_threshold, verbose=False)
+        results = run_yolo(model, frame, imgsz=image_size, conf=confidence, iou=config.iou_threshold)
         detections = self._process_results(results, confidence)
         preview = BytesIO()
         image.save(preview, format="JPEG", quality=90)
@@ -248,8 +236,6 @@ class CameraService:
         return self._result_processor.process(results, conf_threshold, reject_threshold)
 
     def _class_id_to_name(self, class_id: int) -> str:
-        from src.visualize import class_id_to_name
-
         return class_id_to_name(class_id, CLASS_NAMES)
 
     def _update_performance_metrics(self, inference_time: float, results=None):

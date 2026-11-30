@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 
 from src.config import CLASS_NAMES, DETECTION_DIR, get_tflite_imgsz
+from src.detector import iter_yolo_detections, run_yolo
 
 MODEL_SUFFIXES = (".pt", ".tflite", ".onnx")
 CACHE_SIZE = 2
@@ -108,25 +109,15 @@ def predict_frame(name: str, frame_bgr: np.ndarray, confidence: float = 0.25, io
     model, imgsz = load_model(name)
     start = time.perf_counter()
     with _lock:
-        results = model.predict(frame_bgr, imgsz=imgsz, conf=confidence, iou=iou, verbose=False)
+        results = run_yolo(model, frame_bgr, imgsz=imgsz, conf=confidence, iou=iou)
     latency_ms = (time.perf_counter() - start) * 1000
-    detections: list[RunnerDetection] = []
-    for result in results:
-        boxes = getattr(result, "boxes", None)
-        if boxes is None:
-            continue
-        for index in range(len(boxes)):
-            class_id = int(boxes.cls[index])
-            x1, y1, x2, y2 = (int(round(float(v))) for v in boxes.xyxy[index])
-            track = None
-            if getattr(boxes, "id", None) is not None:
-                track = int(boxes.id[index])
-            detections.append(
-                RunnerDetection(
-                    class_name=CLASS_NAMES[class_id] if 0 <= class_id < len(CLASS_NAMES) else f"class_{class_id}",
-                    confidence=float(boxes.conf[index]),
-                    bbox=(x1, y1, x2, y2),
-                    track_id=track,
-                )
-            )
+    detections = [
+        RunnerDetection(
+            class_name=detection.class_name,
+            confidence=detection.confidence,
+            bbox=tuple(round(value) for value in detection.bbox),
+            track_id=detection.track_id,
+        )
+        for detection in iter_yolo_detections(results, CLASS_NAMES)
+    ]
     return RunnerResult(detections=detections, latency_ms=latency_ms)

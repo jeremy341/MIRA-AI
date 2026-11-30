@@ -8,6 +8,7 @@
   import EmptyState from '../../lib/components/EmptyState.svelte';
   import Field from '../../lib/components/Field.svelte';
   import Notice from '../../lib/components/Notice.svelte';
+  import Select from '../../lib/components/Select.svelte';
   import Slider from '../../lib/components/Slider.svelte';
   import Table, { type Column } from '../../lib/components/Table.svelte';
   import TextInput from '../../lib/components/TextInput.svelte';
@@ -17,7 +18,7 @@
   import { startPolling } from '../../lib/poll';
   import { system } from '../../lib/stores/system.svelte';
   import { toasts } from '../../lib/stores/toasts.svelte';
-  import { CLASS_NAMES, type BenchmarkModelResult, type BenchmarkRun, type Job } from '../../lib/types';
+  import { CLASS_NAMES, type BenchmarkModelResult, type BenchmarkRun, type BenchmarkSplit, type Job } from '../../lib/types';
   import {
     BENCHMARK_MAX_MODELS,
     DEFAULT_MAX_IMAGES,
@@ -33,10 +34,17 @@
 
   let selected = $state<string[]>([]);
   let dataset = $state('');
+  let split = $state<BenchmarkSplit | ''>('');
+  const splitOptions = [
+    { value: '', label: 'Choose a split', disabled: true },
+    { value: 'test', label: 'Test (held-out if independently verified)' },
+    { value: 'val', label: 'Validation' },
+    { value: 'train', label: 'Train (diagnostic only)' },
+  ] as const;
   let confidence = $state(0.25);
   let maxImagesText = $state(String(DEFAULT_MAX_IMAGES));
   /** The text field as a whole number, or null while it is not one. */
-  const maxImages = $derived(/^d+$/.test(maxImagesText.trim()) ? Number(maxImagesText.trim()) : null);
+  const maxImages = $derived(/^\d+$/.test(maxImagesText.trim()) ? Number(maxImagesText.trim()) : null);
   let errors = $state<ModelsErrors>({});
   let starting = $state(false);
   let formError = $state<string | null>(null);
@@ -56,6 +64,8 @@
 
   const columns: Column<BenchmarkModelResult>[] = [
     { key: 'model', label: 'Model' },
+    { key: 'total_images', label: 'Images', align: 'right', mono: true, value: (row) => row.total_images ?? '–' },
+    { key: 'inference_backend', label: 'Detector', value: (row) => row.inference_backend ?? 'Not recorded' },
     { key: 'map50', label: 'mAP50', align: 'right', mono: true, value: (row) => formatMetric(row.map50) },
     { key: 'map50_95', label: 'mAP50-95', align: 'right', mono: true, value: (row) => formatMetric(row.map50_95) },
     { key: 'precision', label: 'Precision', align: 'right', mono: true, value: (row) => formatMetric(row.precision) },
@@ -116,11 +126,16 @@
     formError = null;
     errors = validateBenchmark({ models: selected, dataset, confidence, maxImages });
     if (hasModelsErrors(errors)) return;
+    if (split === "") {
+      formError = "Choose a dataset split.";
+      return;
+    }
     starting = true;
     try {
       const accepted = await api.v1.createBenchmarkRun({
         models: selected,
         dataset: dataset.trim() || undefined,
+        split,
         confidence,
         max_images: maxImages ?? undefined,
       });
@@ -218,6 +233,9 @@
           <Field id="benchmark-dataset" label="Dataset" hint="Optional. A dataset.yaml or a folder on this computer. Empty uses the project default." error={errors.dataset}>
             <TextInput id="benchmark-dataset" bind:value={dataset} placeholder="Project default" invalid={Boolean(errors.dataset)} disabled={starting} />
           </Field>
+          <Field id="benchmark-split" label="Dataset split" hint="Must exist in the dataset. Never substitutes training data.">
+            <Select id="benchmark-split" value={split} options={splitOptions} onchange={(value) => { split = value as BenchmarkSplit; }} disabled={starting} />
+          </Field>
           <Field id="benchmark-max" label="Images" hint="How many images to score. Whole number from 1 to 5000." error={errors.maxImages}>
             <TextInput id="benchmark-max" type="number" bind:value={maxImagesText} min={1} max={5000} step={1} inputmode="numeric" invalid={Boolean(errors.maxImages)} disabled={starting} />
           </Field>
@@ -238,6 +256,7 @@
       <EmptyState icon="models" title="No results yet" description="Start a benchmark, or open a past run below. Numbers appear here as each model finishes." />
     {:else}
       <div class="run-meta">
+        <Badge>{selectedRun.config.split ? `Split: ${selectedRun.config.split}` : 'Split not recorded'}</Badge>
         <Badge tone={selectedRun.status === 'completed' ? 'success' : selectedRun.status === 'failed' ? 'danger' : 'neutral'}>{benchmarkStatusLabel(selectedRun.status)}</Badge>
         <span class="note">Started {formatDateTime(selectedRun.created_at)} · {selectedRun.config.models.length} {selectedRun.config.models.length === 1 ? 'model' : 'models'} · confidence {selectedRun.config.confidence.toFixed(2)} · up to {selectedRun.config.max_images ?? 'all'} images</span>
         <span class="note path">Dataset: {selectedRun.config.dataset}</span>

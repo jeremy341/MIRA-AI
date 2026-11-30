@@ -6,7 +6,7 @@ import asyncio
 import time
 from typing import Any
 
-from src.config import BYTE_TRACK_CONFIG_PATH
+from src.detector import run_yolo
 from src.dashboard.backend.models import SystemStatus
 from src.logger import get_logger
 
@@ -71,24 +71,14 @@ class StreamingWorker:
 
                 frame_start = time.perf_counter()
 
-                if enable_tracking and not use_int8_tflite:
-                    results = model.track(
-                        frame,
-                        imgsz=image_size,
-                        conf=confidence_threshold,
-                        iou=iou_threshold,
-                        persist=True,
-                        verbose=False,
-                        tracker=str(BYTE_TRACK_CONFIG_PATH),
-                    )
-                else:
-                    results = model.predict(
-                        frame,
-                        imgsz=image_size,
-                        conf=confidence_threshold,
-                        iou=iou_threshold,
-                        verbose=False,
-                    )
+                results = run_yolo(
+                    model,
+                    frame,
+                    imgsz=image_size,
+                    conf=confidence_threshold,
+                    iou=iou_threshold,
+                    tracking=enable_tracking and not use_int8_tflite,
+                )
 
                 inference_time = (time.perf_counter() - frame_start) * 1000
                 detections = service._process_results(results, confidence_threshold, reject_threshold)

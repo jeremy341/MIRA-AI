@@ -15,14 +15,13 @@ from typing import Any
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps, UnidentifiedImageError
 
 from src.config import CLASS_NAMES
+from src.detector import decode_still_image
 
 from .model_runner import predict_frame
 from .state import get_db, get_events, get_jobs
 
-MAX_IMAGE_PIXELS = 16_000_000
 _DB_BATCH_SIZE = 500
 _resource_lock = threading.Lock()
 _resources: dict[str, _JobResource] = {}
@@ -113,18 +112,10 @@ def decode_image(path: str | Path) -> np.ndarray:
     if Path(path).is_symlink():
         raise ValueError("Symbolic links are not allowed in an image batch.")
     try:
-        with Image.open(path) as opened:
-            if opened.format not in {"JPEG", "PNG"}:
-                raise ValueError("Choose a JPEG or PNG image.")
-            image = ImageOps.exif_transpose(opened)
-            width, height = image.size
-            if width <= 0 or height <= 0 or width * height > MAX_IMAGE_PIXELS:
-                raise ValueError("Each image must be 16 megapixels or smaller.")
-            image.load()
-            rgb = np.asarray(image.convert("RGB"), dtype=np.uint8)
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        with Path(path).open("rb") as source:
+            return decode_still_image(source)[1]
+    except OSError as exc:
         raise ValueError("The image could not be decoded.") from exc
-    return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
 
 def _create_session(source: str, model_name: str, name: str | None, config: dict[str, Any]) -> tuple[str, float]:

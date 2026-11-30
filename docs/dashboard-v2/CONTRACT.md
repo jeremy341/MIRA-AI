@@ -175,7 +175,7 @@ Indexes exist on `detections(session_id, ts)`, `metrics(session_id, ts)`, `hardw
 
 ### Benchmark (B3)
 - `POST /benchmark/runs` body `{models: [name,...], dataset?: str (path to a YOLO dataset.yaml or
-  folder; default: the project default), confidence: 0.25, max_images?: int}` -> `202
+  folder; default: the project default), split: "train"|"val"|"test" (required), confidence: 0.25, max_images?: int}` -> `202
   {run_id, job_id}`. Runs `src.pipeline.benchmark.ModelBenchmark` in a job with progress.
 - `GET /benchmark/runs?limit=20` -> list. `GET /benchmark/runs/{id}` -> `{id, status, config,
   results: [{model, map50, map50_95, precision, recall, f1, avg_latency_ms, fps, per_class: {...},

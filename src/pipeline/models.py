@@ -22,6 +22,7 @@ from ..config import (
     TFLITE_INT8_CONF,
     get_tflite_imgsz,
 )
+from ..detector import Detection as Detection, class_id_to_name, iter_yolo_detections, run_yolo
 from ..exceptions import ModelError
 from ..logger import get_logger
 
@@ -123,14 +124,7 @@ def build_inference_result(
     detections = []
     for index in range(len(predictions)):
         class_id = int(predictions[index, 5].item())
-        fallback_name = f"class_{class_id}"
-        if isinstance(names, dict):
-            class_name = names.get(class_id, fallback_name)
-        elif 0 <= class_id < len(names):
-            class_name = names[class_id]
-        else:
-            class_name = fallback_name
-
+        class_name = class_id_to_name(class_id, names)
         detection = Detection(
             class_id=class_id,
             class_name=class_name,
@@ -156,22 +150,6 @@ def _get_device(backend: Any):
         if parameters:
             return next(backend.parameters()).device
     return torch.device("cpu")
-
-
-@dataclass
-class Detection:
-    class_id: int
-    class_name: str
-    confidence: float
-    bbox: tuple[float, float, float, float]
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "class_id": self.class_id,
-            "class_name": self.class_name,
-            "confidence": self.confidence,
-            "bbox": list(self.bbox),
-        }
 
 
 @dataclass
@@ -205,6 +183,34 @@ class DetectionModel(ABC):
         else:
             load_state = "not loaded"
         return f"{type(self).__name__}({self.name!r}, {load_state})"
+
+
+def predict_for_evaluation(model: DetectionModel, image: str, *, conf: float, iou: float) -> InferenceResult:
+    """Evaluate the live detector path for first-party weights, or a custom adapter's own inference."""
+    shared_predict = getattr(model, "predict_with_detector", None)
+    if callable(shared_predict):
+        return shared_predict(image, conf=conf, iou=iou)
+    return model.predict(image, conf=conf, iou=iou)
+
+
+def evaluation_backend(model: DetectionModel) -> str:
+    return "shared-ultralytics" if callable(getattr(model, "predict_with_detector", None)) else "adapter-specific"
+
+
+def _predict_with_detector(
+    adapter: Any, image: str, *, conf: float, iou: float, device: str | None = None
+) -> InferenceResult:
+    if not adapter._loaded:
+        adapter.load()
+    start = time.perf_counter()
+    results = run_yolo(adapter._model, image, imgsz=adapter._imgsz, conf=conf, iou=iou, device=device)
+    latency_ms = (time.perf_counter() - start) * 1000
+    return InferenceResult(
+        detections=list(iter_yolo_detections(results, CLASS_NAMES)),
+        latency_ms=latency_ms,
+        model_name=adapter.name,
+        image_path=image,
+    )
 
 
 class YOLOAdapter(DetectionModel):
@@ -245,6 +251,9 @@ class YOLOAdapter(DetectionModel):
         except (IndexError, KeyError, AttributeError, TypeError):
             self._imgsz = DEFAULT_IMGSZ
         self._loaded = True
+
+    def predict_with_detector(self, image: str, *, conf: float, iou: float) -> InferenceResult:
+        return _predict_with_detector(self, image, conf=conf, iou=iou)
 
     def predict(
         self,
@@ -315,6 +324,10 @@ class YOLOTFLiteAdapter(DetectionModel):
                 self._model.args.get("imgsz", DEFAULT_IMGSZ) if hasattr(self._model, "args") else DEFAULT_IMGSZ
             )
         self._loaded = True
+
+    def predict_with_detector(self, image: str, *, conf: float, iou: float) -> InferenceResult:
+        confidence = min(conf, TFLITE_INT8_CONF) if "int8" in self.path.name.lower() else conf
+        return _predict_with_detector(self, image, conf=confidence, iou=iou, device="cpu")
 
     def predict(
         self,

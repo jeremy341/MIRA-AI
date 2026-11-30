@@ -115,6 +115,29 @@ py -3 -m venv .venv
 pip install -e .
 ```
 
+## Compare models on an explicit split
+
+With a labeled YOLO dataset on disk, run both models against the same split:
+
+```powershell
+mira benchmark --models mira_exp014.pt mira_exp019.pt --dataset /path/to/dataset.yaml --split test --max-images 1375 --output comparison.json
+```
+
+Set `--max-images` to at least the actual split size for a full comparison (the
+CLI default is 100). The CLI, evaluation scripts and dashboard require an
+explicit `train`, `val` or `test` choice and never fall back to training images.
+The YAML must name one image directory for that split. Include a label file
+for every image, using an empty file for a deliberate negative. An explicitly
+selected train run is diagnostic only; a split named test does not by itself
+show that those images were never in either model's training data.
+
+First-party benchmarks use the same Ultralytics prediction and class mapping as
+live and still inference, without tracking. Custom model adapters keep their
+own prediction implementations; new reports identify which backend ran. mAP
+still uses predictions before the report confidence cutoff. These new benchmark
+numbers should not be compared directly with historic runs from other
+inference or evaluation backends.
+
 ## Data and limitations
 
 The training datasets are not stored in Git. Their sources and license

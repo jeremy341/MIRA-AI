@@ -314,7 +314,7 @@ describe('mock backend routes', () => {
 
   it('queues a benchmark run, fills results as models finish and completes it', async () => {
     const models = [MOCK_MODELS[0].name, MOCK_MODELS[2].name];
-    const reply = await call('POST', '/api/v1/benchmark/runs', { json: { models, confidence: 0.25 } });
+    const reply = await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models, confidence: 0.25 } });
     expect(reply.status).toBe(202);
     const ids = reply.body as { run_id: string; job_id: string };
     expect(Object.keys(ids).sort()).toEqual(['job_id', 'run_id']);
@@ -336,7 +336,7 @@ describe('mock backend routes', () => {
   });
 
   it('reports benchmark errors and refuses to delete a running run', async () => {
-    const reply = await call('POST', '/api/v1/benchmark/runs', { json: { models: [MOCK_MODELS[2].name], confidence: 0.25 } });
+    const reply = await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models: [MOCK_MODELS[2].name], confidence: 0.25 } });
     const ids = reply.body as { run_id: string };
     expect((await call('DELETE', `/api/v1/benchmark/runs/${ids.run_id}`)).status).toBe(409);
     advanceMockJobs(Date.now() + 60 * 60_000);
@@ -346,10 +346,10 @@ describe('mock backend routes', () => {
   });
 
   it('rejects benchmark inputs the server would refuse', async () => {
-    expect((await call('POST', '/api/v1/benchmark/runs', { json: { models: [], confidence: 0.25 } })).status).toBe(422);
-    expect((await call('POST', '/api/v1/benchmark/runs', { json: { models: ['nope.pt'], confidence: 0.25 } })).status).toBe(422);
-    expect((await call('POST', '/api/v1/benchmark/runs', { json: { models: [MOCK_MODELS[0].name], confidence: 0.25, max_images: 0 } })).status).toBe(422);
-    expect((await call('POST', '/api/v1/benchmark/runs', { json: { models: [MOCK_MODELS[0].name], dataset: 'data.csv', confidence: 0.25 } })).status).toBe(422);
+    expect((await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models: [], confidence: 0.25 } })).status).toBe(422);
+    expect((await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models: ['nope.pt'], confidence: 0.25 } })).status).toBe(422);
+    expect((await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models: [MOCK_MODELS[0].name], confidence: 0.25, max_images: 0 } })).status).toBe(422);
+    expect((await call('POST', '/api/v1/benchmark/runs', { json: { split: "test", models: [MOCK_MODELS[0].name], dataset: 'data.csv', confidence: 0.25 } })).status).toBe(422);
   });
 
   it('cancels a running import, marks its session failed and refuses to cancel a finished job', async () => {

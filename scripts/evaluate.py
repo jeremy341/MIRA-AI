@@ -19,8 +19,8 @@ if str(_ROOT_DIR) not in sys.path:
 
 from src.config import CLASS_NAMES, DETECTION_DIR, ROOT_DIR, resolve_safe_path
 from src.exceptions import ConfigError
-from src.pipeline.benchmark import ModelBenchmark, PerClassMetrics, load_yolo_dataset
-from src.pipeline.models import DetectionModel, ModelRegistry
+from src.pipeline.benchmark import DATASET_SPLITS, ModelBenchmark, PerClassMetrics
+from src.pipeline.models import DetectionModel, ModelRegistry, predict_for_evaluation
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -67,6 +67,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Output directory (default: results/eval_<timestamp>/)",
     )
+    p.add_argument("--split", choices=DATASET_SPLITS, required=True, help="Dataset split to evaluate.")
     return p.parse_args()
 
 
@@ -112,7 +113,7 @@ def build_confusion_matrix(
 
     for img_path, gt_objects in samples:
         try:
-            result = model.predict(str(img_path), conf=conf, iou=0.5)
+            result = predict_for_evaluation(model, str(img_path), conf=conf, iou=0.5)
         except Exception as exc:
             logger.warning("Prediction failed for %s: %s", img_path.name, exc)
             for ground_truth in gt_objects:
@@ -222,13 +223,11 @@ def compute_per_class_ap(
 
     for image_index, (image_path, ground_truth_objects) in enumerate(samples):
         class_ground_truth = [
-            ground_truth
-            for ground_truth in ground_truth_objects
-            if ground_truth["class_id"] == class_id
+            ground_truth for ground_truth in ground_truth_objects if ground_truth["class_id"] == class_id
         ]
         ground_truth_by_image[image_index] = class_ground_truth
         try:
-            result = model.predict(str(image_path), conf=0.0, iou=iou_thresh)
+            result = predict_for_evaluation(model, str(image_path), conf=0.0, iou=iou_thresh)
         except Exception as exc:
             logger.warning(
                 "Prediction failed for %s (class_id=%s): %s — counting as no detections for AP",
@@ -479,14 +478,16 @@ def main() -> None:
     model = registry.load_model(model_path.name)
     logger.info("Model loaded: %s", model.name)
 
-    logger.info("Loading validation dataset ...")
-    samples, evaluated_on_train = load_yolo_dataset(data_path)
+    logger.info("Loading dataset split '%s' ...", args.split)
+    try:
+        benchmark = ModelBenchmark(models=[model], dataset=data_path, conf=args.conf, split=args.split)
+    except (OSError, ValueError) as exc:
+        logger.error("%s", exc)
+        sys.exit(2)
+    samples = benchmark.samples
     logger.info("Loaded %d images", len(samples))
 
     logger.info("Running benchmark (conf=%.2f) ...", args.conf)
-    benchmark = ModelBenchmark(models=[model], dataset=data_path, conf=args.conf)
-    benchmark.samples = samples
-    benchmark.evaluated_on_train = evaluated_on_train
     benchmark_start_time = time.perf_counter()
     results = benchmark.run()
     benchmark_elapsed_seconds = time.perf_counter() - benchmark_start_time
@@ -535,6 +536,7 @@ def main() -> None:
     export_data["eval_args"] = {
         "conf": args.conf,
         "data": str(data_path),
+        "split": args.split,
         "model": args.model,
     }
 

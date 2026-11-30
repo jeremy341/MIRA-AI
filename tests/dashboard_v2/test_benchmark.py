@@ -20,6 +20,7 @@ from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 @dataclass
 class _Harness:
     calls: list[dict] = field(default_factory=list)
+    dataset_loads: list[tuple[str, str]] = field(default_factory=list)
     block_model: str | None = None
     started: threading.Event = field(default_factory=threading.Event)
     release: threading.Event = field(default_factory=threading.Event)
@@ -52,10 +53,17 @@ class _FakeModelBenchmark:
         self.model_name = model_name
 
     @classmethod
-    def from_registry(cls, model_names, dataset_path, conf, max_images):
+    def from_registry(cls, model_names, dataset_path, conf, max_images, *, split, samples):
         name = model_names[0]
         cls.harness.calls.append(
-            {"model_names": model_names, "dataset_path": str(dataset_path), "conf": conf, "max_images": max_images}
+            {
+                "model_names": model_names,
+                "dataset_path": str(dataset_path),
+                "conf": conf,
+                "max_images": max_images,
+                "split": split,
+                "samples": samples,
+            }
         )
         return cls(name)
 
@@ -101,6 +109,12 @@ def benchmark_doubles(monkeypatch):
     _FakeModelBenchmark.harness = harness
     monkeypatch.setattr(benchmark_router, "ModelRegistry", _FakeRegistry, raising=False)
     monkeypatch.setattr(benchmark_router, "ModelBenchmark", _FakeModelBenchmark, raising=False)
+
+    def load_samples(path, *, split):
+        harness.dataset_loads.append((path, split))
+        return [(path, [])], split == "train"
+
+    monkeypatch.setattr(benchmark_router, "load_yolo_dataset", load_samples)
     return harness
 
 
@@ -114,7 +128,7 @@ def _wait_for(predicate, timeout: float = 5.0) -> bool:
 
 
 def _submit(client, dataset: str, models: list[str] | None = None, **extra):
-    body = {"models": models or ["alpha.pt", "beta.pt"], "dataset": dataset, **extra}
+    body = {"models": models or ["alpha.pt", "beta.pt"], "dataset": dataset, "split": "test", **extra}
     return client.post("/api/v1/benchmark/runs", json=body)
 
 
@@ -133,6 +147,7 @@ def test_benchmark_persists_results_and_maps_pipeline_fields(api_client, benchma
     assert payload["config"] == {
         "models": ["alpha.pt", "beta.pt"],
         "dataset": str(tmp_path),
+        "split": "test",
         "confidence": 0.4,
         "max_images": 7,
     }
@@ -140,6 +155,8 @@ def test_benchmark_persists_results_and_maps_pipeline_fields(api_client, benchma
     first = payload["results"][0]
     assert first == {
         "model": "alpha.pt",
+        "total_images": 3,
+        "inference_backend": None,
         "map50": 0.71,
         "map50_95": 0.49,
         "precision": 0.67,
@@ -161,6 +178,8 @@ def test_benchmark_persists_results_and_maps_pipeline_fields(api_client, benchma
     }
     assert [call["model_names"] for call in benchmark_doubles.calls] == [["alpha.pt"], ["beta.pt"]]
     assert [call["conf"] for call in benchmark_doubles.calls] == [0.4, 0.4]
+    assert benchmark_doubles.dataset_loads == [(str(tmp_path), "test")]
+    assert benchmark_doubles.calls[0]["samples"] is benchmark_doubles.calls[1]["samples"]
     listed = api_client.get("/api/v1/benchmark/runs?limit=20").json()["runs"]
     assert len(listed) == 1 and listed[0]["id"] == run_id
     row = get_db().query_one(
@@ -182,18 +201,21 @@ def test_benchmark_persists_results_and_maps_pipeline_fields(api_client, benchma
     ],
 )
 def test_benchmark_rejects_invalid_configurations(api_client, benchmark_doubles, tmp_path, body):
-    response = api_client.post("/api/v1/benchmark/runs", json={"dataset": str(tmp_path), **body})
+    response = api_client.post("/api/v1/benchmark/runs", json={"dataset": str(tmp_path), "split": "test", **body})
 
     assert response.status_code == 422
 
 
 def test_benchmark_rejects_nonexistent_or_non_yaml_dataset_file(api_client, benchmark_doubles, tmp_path):
     missing = api_client.post(
-        "/api/v1/benchmark/runs", json={"models": ["alpha.pt"], "dataset": str(tmp_path / "missing.yaml")}
+        "/api/v1/benchmark/runs",
+        json={"models": ["alpha.pt"], "split": "test", "dataset": str(tmp_path / "missing.yaml")},
     )
     invalid_file = tmp_path / "labels.txt"
     invalid_file.write_text("", encoding="utf-8")
-    wrong_type = api_client.post("/api/v1/benchmark/runs", json={"models": ["alpha.pt"], "dataset": str(invalid_file)})
+    wrong_type = api_client.post(
+        "/api/v1/benchmark/runs", json={"models": ["alpha.pt"], "split": "test", "dataset": str(invalid_file)}
+    )
 
     assert missing.status_code == 422
     assert wrong_type.status_code == 422
@@ -206,7 +228,7 @@ def test_benchmark_uses_cli_default_dataset_resolution(api_client, benchmark_dou
         benchmark_router, "resolve_detection_data_yaml", lambda path=None: default_dataset, raising=False
     )
 
-    response = api_client.post("/api/v1/benchmark/runs", json={"models": ["alpha.pt"]})
+    response = api_client.post("/api/v1/benchmark/runs", json={"models": ["alpha.pt"], "split": "val"})
 
     assert response.status_code == 202
     run_id, job_id = response.json()["run_id"], response.json()["job_id"]
@@ -293,3 +315,9 @@ def test_benchmark_delete_is_blocked_while_running_and_succeeds_after_completion
     assert _wait_for(lambda: get_jobs().get(job_id).status == "completed")
     assert api_client.delete(f"/api/v1/benchmark/runs/{run_id}").status_code == 204
     assert api_client.get(f"/api/v1/benchmark/runs/{run_id}").status_code == 404
+
+
+def test_benchmark_rejects_missing_split_before_queueing(api_client, benchmark_doubles, tmp_path):
+    response = api_client.post("/api/v1/benchmark/runs", json={"models": ["alpha.pt"], "dataset": str(tmp_path)})
+    assert response.status_code == 422
+    assert benchmark_doubles.dataset_loads == []

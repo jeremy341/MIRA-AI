@@ -10,7 +10,7 @@ import cv2
 from ultralytics import YOLO
 
 from .config import (
-    BYTE_TRACK_CONFIG_PATH,
+    BYTE_TRACK_CONFIG_PATH as BYTE_TRACK_CONFIG_PATH,
     CAMERA_DEFAULT_CONF,
     CAMERA_DEFAULT_REJECT,
     CAMERA_DEFAULT_TARGET_LATENCY_MS,
@@ -20,6 +20,7 @@ from .config import (
     DETECTION_DIR,
     get_tflite_imgsz,
 )
+from .detector import run_yolo
 from .exceptions import CameraError, ConfigError
 from .hardware import USBCamera
 from .logger import logger
@@ -265,19 +266,14 @@ class InferenceEngine:
             self._cleanup()
 
     def _infer(self, frame):
-        # Run model inference or tracking on a single frame.
-        options = {
-            "imgsz": self.img_size,
-            "conf": self.conf_threshold,
-            "iou": self.iou_threshold,
-            "verbose": False,
-        }
-        if self.is_tflite_int8:
-            return self.model.predict(frame, **options)
-        if self.enable_tracking:
-            options.update(persist=True, tracker=str(BYTE_TRACK_CONFIG_PATH))
-            return self.model.track(frame, **options)
-        return self.model.predict(frame, **options)
+        return run_yolo(
+            self.model,
+            frame,
+            imgsz=self.img_size,
+            conf=self.conf_threshold,
+            iou=self.iou_threshold,
+            tracking=self.enable_tracking and not self.is_tflite_int8,
+        )
 
     def _update_metrics(self, results):
         # Track latency history and decide whether to skip the next frame.

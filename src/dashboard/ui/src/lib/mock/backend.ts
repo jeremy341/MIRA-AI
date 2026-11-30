@@ -644,13 +644,17 @@ route('DELETE', '/api/v1/compare/:id', (request) => {
 // ---------------------------------------------------------------------------
 
 route('POST', '/api/v1/benchmark/runs', (request) => {
-  const body = (request.json ?? {}) as { models?: unknown; dataset?: unknown; confidence?: unknown; max_images?: unknown };
+  const body = (request.json ?? {}) as { models?: unknown; dataset?: unknown; split?: unknown; confidence?: unknown; max_images?: unknown };
   if (!Array.isArray(body.models) || body.models.length === 0 || body.models.length > 6) {
     return unprocessable('models', 'List should have at least 1 item and at most 6');
   }
   const unknown = body.models.find((name) => typeof name !== 'string' || !MOCK_MODELS.some((m) => m.name === name));
   if (unknown !== undefined) return detail(422, `Unknown benchmark model '${String(unknown)}'.`);
   const models = body.models as string[];
+  const split = body.split;
+  if (split !== 'train' && split !== 'val' && split !== 'test') {
+    return unprocessable('split', 'Choose train, val or test.');
+  }
   const confidence = typeof body.confidence === 'number' ? body.confidence : 0.25;
   if (confidence < 0.05 || confidence > 1) return unprocessable('confidence', 'Input should be between 0.05 and 1');
   const maxImages = typeof body.max_images === 'number' ? body.max_images : 100;
@@ -665,7 +669,7 @@ route('POST', '/api/v1/benchmark/runs', (request) => {
   const now = Date.now();
   const runId = newId('bench');
   const jobId = newId('job');
-  const config: BenchmarkConfig = { models, dataset, confidence, max_images: maxImages };
+  const config: BenchmarkConfig = { models, dataset, split, confidence, max_images: maxImages };
   state.benchmarks.unshift({ id: runId, created_at: iso(now), status: 'running', config, results: null, job_id: jobId });
   state.jobs.unshift({
     id: jobId,

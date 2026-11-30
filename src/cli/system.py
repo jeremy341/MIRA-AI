@@ -1,6 +1,7 @@
 # CLI commands for diagnostics, config display, model listing, and benchmarking.
 
 import sys
+from pathlib import Path
 
 from src.config import DEFAULT_CONF, ROOT_DIR
 from src.version import __version__
@@ -192,8 +193,13 @@ def cmd_experiments(args):
 
 
 def _add_benchmark_args(parser):
+    from src.pipeline.benchmark import DATASET_SPLITS
+
     parser.add_argument("--models", type=str, nargs="+", required=True, help="Model paths to benchmark.")
-    parser.add_argument("--dataset", type=str, default=None, help="Dataset YAML for evaluation (optional).")
+    parser.add_argument(
+        "--dataset", type=str, default=None, help="Dataset YAML or directory for evaluation (optional)."
+    )
+    parser.add_argument("--split", choices=DATASET_SPLITS, required=True, help="Dataset split to evaluate.")
     parser.add_argument(
         "--conf", type=float, default=DEFAULT_CONF, help=f"Confidence threshold (default: {DEFAULT_CONF})."
     )
@@ -210,14 +216,18 @@ def cmd_benchmark(args):
     if args.max_images is not None and args.max_images < 1:
         print("Error: --max-images must be >= 1")
         sys.exit(2)
-    dataset = resolve_detection_data_yaml(args.dataset)
-
-    bench = ModelBenchmark.from_registry(
-        model_names=args.models,
-        dataset_path=dataset,
-        conf=args.conf,
-        max_images=args.max_images,
-    )
+    try:
+        dataset = Path(args.dataset).expanduser() if args.dataset is not None else resolve_detection_data_yaml(None)
+        bench = ModelBenchmark.from_registry(
+            model_names=args.models,
+            dataset_path=dataset,
+            conf=args.conf,
+            max_images=args.max_images,
+            split=args.split,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
     results = bench.run()
     print(ModelBenchmark.comparison_table(results))
     if args.output:

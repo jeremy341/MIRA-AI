@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from src.dashboard.backend.models import Detection, WasteClass
+from src.detector import iter_yolo_detections
 
 
 class ResultProcessor:
@@ -21,32 +22,21 @@ class ResultProcessor:
         detections = []
         effective_threshold = max(conf_threshold, reject_threshold or conf_threshold)
 
-        if not results or len(results) == 0:
-            return detections
-
-        boxes = results[0].boxes
-        if boxes is None or len(boxes) == 0:
-            return detections
-
-        for box in boxes:
-            if box.conf is None or len(box.conf) == 0 or box.cls is None or len(box.cls) == 0:
+        for detection in iter_yolo_detections(results):
+            if detection.confidence < effective_threshold:
                 continue
-            conf = float(box.conf[0])
-            if conf < effective_threshold:
-                continue
-
-            cls_id = int(box.cls[0])
-            class_name = self._class_id_to_name(cls_id)
-
             try:
-                waste_class = WasteClass(class_name)
+                waste_class = WasteClass(self._class_id_to_name(detection.class_id))
             except ValueError:
                 continue
 
-            x1, y1, x2, y2 = box.xyxy[0].cpu().numpy().astype(int).tolist()
-            track_id = int(box.id[0]) if box.id is not None and len(box.id) > 0 else None
             detections.append(
-                Detection(class_name=waste_class, confidence=conf, bbox=[x1, y1, x2, y2], track_id=track_id)
+                Detection(
+                    class_name=waste_class,
+                    confidence=detection.confidence,
+                    bbox=list(map(int, detection.bbox)),
+                    track_id=detection.track_id,
+                )
             )
 
         return detections
