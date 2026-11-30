@@ -48,7 +48,7 @@ class CameraService:
 
         self.model = None
         self.model_config = None
-        self._loaded_model_name = None
+        self._still_model: tuple[str, Any, int] | None = None
         self.is_tflite_int8 = False
         self.img_size = 640
 
@@ -151,7 +151,7 @@ class CameraService:
         with self._lock:
             self.model = model
             self.model_config = model_config
-            self._loaded_model_name = model_name
+            self._still_model = None
             self.is_tflite_int8 = is_tflite_int8
             self.img_size = img_size
 
@@ -192,11 +192,13 @@ class CameraService:
 
     def _predict_image(self, payload: bytes, confidence: float, config: ModelConfig):
         image, frame = decode_still_image(BytesIO(payload), thumbnail=PREVIEW_SIZE)
-        if self._loaded_model_name == config.name:
-            model = self.model
-            image_size = self.img_size
-        else:
+        if self._still_model is None or self._still_model[0] != config.name:
+            # Older Ultralytics versions keep ByteTrack callbacks active on a YOLO
+            # instance after track(). Cache an independent predictor for still images.
             model, _, _, image_size = self._load_model(config.name, config)
+            self._still_model = (config.name, model, image_size)
+        else:
+            _, model, image_size = self._still_model
         results = run_yolo(model, frame, imgsz=image_size, conf=confidence, iou=config.iou_threshold)
         detections = self._process_results(results, confidence)
         preview = BytesIO()
