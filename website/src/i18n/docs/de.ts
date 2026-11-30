@@ -603,7 +603,7 @@ const trainEvaluate: DocPage = {
         code(
           lines(
             "mira eval-yolo --model mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
-            "mira benchmark --models mira_exp019.pt mira_exp019_int8_640.tflite --dataset datasets/mira_merged/dataset.yaml --output results/benchmark.json",
+            "mira benchmark --split val --models mira_exp019.pt mira_exp019_int8_640.tflite --dataset datasets/mira_merged/dataset.yaml --output results/benchmark.json",
           ),
         ),
         p(
@@ -621,8 +621,8 @@ const trainEvaluate: DocPage = {
       blocks: [
         code(
           lines(
-            "python scripts/evaluate.py --model mira_exp019.pt",
-            "python scripts/compare.py --models mira_exp018.pt mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
+            "python scripts/evaluate.py --split val --model mira_exp019.pt",
+            "python scripts/compare.py --split val --models mira_exp018.pt mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
             "python scripts/profile.py --model mira_exp019.pt",
           ),
         ),
@@ -709,7 +709,7 @@ const exportEdge: DocPage = {
           "Quantisierung (Speichern der Gewichte mit kleineren Zahlen) kostet Genauigkeit. Bei EXP-019 erreichte das PyTorch-Modell mit 640 px 0,906 mAP50 auf dem Validierungsdatensatz, der INT8-TFLite-Export mit 320 px erreichte 0,862. Beide TFLite-Exporte behalten FP32-Tensoren für Ein- und Ausgabe, es sind also kleinere Dateien mit quantisierten Gewichten und keine Modelle mit reiner Ganzzahl-Rechnung.",
         ),
         code(
-          "mira benchmark --models mira_exp019.pt mira_exp019_int8_640.tflite mira_exp019_int8_320.tflite --dataset datasets/mira_merged/dataset.yaml",
+          "mira benchmark --split val --models mira_exp019.pt mira_exp019_int8_640.tflite mira_exp019_int8_320.tflite --dataset datasets/mira_merged/dataset.yaml",
         ),
         warning(
           "Auf einem Raspberry Pi noch nicht gemessen",
@@ -959,7 +959,7 @@ const cli: DocPage = {
       title: "mira benchmark",
       blocks: [
         p("Vergleicht Modelle nach Genauigkeit und Latenz."),
-        code("mira benchmark --models NAME [NAME ...] [--dataset YAML] [--conf X] [--max-images N] [--output FILE]"),
+        code("mira benchmark --split train|val|test --models NAME [NAME ...] [--dataset YAML] [--conf X] [--max-images N] [--output FILE]"),
         table(
           "Optionen",
           ["Option", "Standard", "Beschreibung"],

@@ -96,3 +96,24 @@ async def test_invalid_image_never_reaches_predictor(monkeypatch):
     with pytest.raises(ValueError, match="valid JPEG or PNG"):
         await service.detect_image(b"not an image", 0.55)
     load.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_still_predictor_is_separate_after_configuring_live_model_and_is_cached(monkeypatch, png):
+    service = CameraService()
+    config = ModelConfig(name="mock.pt", enable_tracking=True)
+    live, still = MagicMock(), MagicMock()
+    still.predict.return_value = []
+    load = MagicMock(side_effect=[(live, config, False, 640), (still, config, False, 640)])
+    monkeypatch.setattr(service, "_load_model", load)
+
+    assert await service.load_model(config.name, config)
+    await service.detect_image(png, 0.55)
+    await service.detect_image(png, 0.6)
+
+    assert service.model is live
+    live.predict.assert_not_called()
+    still.track.assert_not_called()
+    assert still.predict.call_count == 2
+    assert load.call_count == 2
+    assert not service.detection_history

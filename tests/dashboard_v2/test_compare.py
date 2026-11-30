@@ -17,7 +17,7 @@ from PIL import Image
 
 from src.dashboard.backend.main import app, websocket_handler
 from src.dashboard.backend.v1 import model_runner
-from src.dashboard.backend.v1.routers import compare as compare_router
+from src import detector
 from src.dashboard.backend.v1.state import get_db
 
 
@@ -177,7 +177,7 @@ def test_compare_maps_pillow_decompression_bomb_errors_to_422(api_client, fake_m
     def raise_decompression_error(*args, **kwargs):
         raise Image.DecompressionBombError("too many pixels")
 
-    monkeypatch.setattr(compare_router.Image, "open", raise_decompression_error)
+    monkeypatch.setattr(detector.JpegImagePlugin, "JpegImageFile", raise_decompression_error)
     response = _post_compare(api_client, _encoded_image())
 
     assert response.status_code == 422

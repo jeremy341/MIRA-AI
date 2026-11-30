@@ -155,6 +155,8 @@ def test_benchmark_parsing():
     args = _parse(
         _add_benchmark_args,
         [
+            "--split",
+            "test",
             "--models",
             "mira_exp014.pt",
             "mira_exp016.pt",

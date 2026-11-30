@@ -588,7 +588,7 @@ const trainEvaluate: DocPage = {
         code(
           lines(
             "mira eval-yolo --model mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
-            "mira benchmark --models mira_exp019.pt mira_exp019_int8_640.tflite --dataset datasets/mira_merged/dataset.yaml --output results/benchmark.json",
+            "mira benchmark --split val --models mira_exp019.pt mira_exp019_int8_640.tflite --dataset datasets/mira_merged/dataset.yaml --output results/benchmark.json",
           ),
         ),
         p(
@@ -606,8 +606,8 @@ const trainEvaluate: DocPage = {
       blocks: [
         code(
           lines(
-            "python scripts/evaluate.py --model mira_exp019.pt",
-            "python scripts/compare.py --models mira_exp018.pt mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
+            "python scripts/evaluate.py --split val --model mira_exp019.pt",
+            "python scripts/compare.py --split val --models mira_exp018.pt mira_exp019.pt --data datasets/mira_merged/dataset.yaml",
             "python scripts/profile.py --model mira_exp019.pt",
           ),
         ),
@@ -694,7 +694,7 @@ const exportEdge: DocPage = {
           "Quantisation (storing the weights with smaller numbers) costs accuracy. For EXP-019, the 640 px PyTorch model reached 0.906 mAP50 on the validation split, and the 320 px INT8 TFLite export reached 0.862. Both TFLite exports keep FP32 input and output tensors, so they are smaller files with quantised weights, not full-integer models.",
         ),
         code(
-          "mira benchmark --models mira_exp019.pt mira_exp019_int8_640.tflite mira_exp019_int8_320.tflite --dataset datasets/mira_merged/dataset.yaml",
+          "mira benchmark --split val --models mira_exp019.pt mira_exp019_int8_640.tflite mira_exp019_int8_320.tflite --dataset datasets/mira_merged/dataset.yaml",
         ),
         warning(
           "Not measured on a Raspberry Pi yet",
@@ -930,7 +930,7 @@ const cli: DocPage = {
       title: "mira benchmark",
       blocks: [
         p("Compare models on accuracy and latency."),
-        code("mira benchmark --models NAME [NAME ...] [--dataset YAML] [--conf X] [--max-images N] [--output FILE]"),
+        code("mira benchmark --split train|val|test --models NAME [NAME ...] [--dataset YAML] [--conf X] [--max-images N] [--output FILE]"),
         table(
           "Options",
           ["Option", "Default", "Description"],

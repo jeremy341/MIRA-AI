@@ -14,17 +14,17 @@ from typing import Annotated, Any
 
 import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 from starlette.responses import Response
 
 from src.config import CLASS_NAMES
+from src.detector import PREVIEW_SIZE, decode_still_image
 from .. import model_runner
 from ..state import get_db
 
 router = APIRouter(tags=["Model compare"])
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
-MAX_IMAGE_PIXELS = 16_000_000
 READ_CHUNK_BYTES = 64 * 1024
 CLASS_COLORS = {
     "glass": "#2a7f45",
@@ -48,18 +48,9 @@ async def _read_upload(upload: UploadFile) -> bytes:
 
 def _decode_image(payload: bytes) -> tuple[Image.Image, np.ndarray]:
     try:
-        with Image.open(BytesIO(payload), formats=["JPEG", "PNG"]) as source:
-            if source.width * source.height > MAX_IMAGE_PIXELS:
-                raise HTTPException(status_code=422, detail="Choose an image no larger than 16 megapixels.")
-            image = ImageOps.exif_transpose(source).convert("RGB")
-    except Image.DecompressionBombError as exc:
-        raise HTTPException(status_code=422, detail="Choose an image no larger than 16 megapixels.") from exc
-    except (OSError, SyntaxError) as exc:
-        raise HTTPException(status_code=422, detail="Choose a valid JPEG or PNG image.") from exc
-
-    image.thumbnail((1280, 1280))
-    frame_bgr = np.asarray(image)[:, :, ::-1].copy()
-    return image, frame_bgr
+        return decode_still_image(BytesIO(payload), thumbnail=PREVIEW_SIZE)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _validate_model_names(models: str) -> list[str]:

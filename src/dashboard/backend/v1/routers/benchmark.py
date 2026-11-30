@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.responses import Response
 
 from src.cli.inference import resolve_detection_data_yaml
-from src.pipeline.benchmark import ModelBenchmark
+from src.pipeline.benchmark import DatasetSplit, ModelBenchmark, load_yolo_dataset
 from src.pipeline.models import ModelRegistry
 
 from ..events import EventBus
@@ -64,6 +64,7 @@ async def _sync_finished_jobs(queue: asyncio.Queue) -> None:
 class BenchmarkRequest(BaseModel):
     models: list[str] = Field(min_length=1, max_length=6)
     dataset: str | None = None
+    split: DatasetSplit
     confidence: float = Field(default=0.25, ge=0.05, le=1)
     max_images: int | None = Field(default=100, ge=1, le=5000)
 
@@ -101,6 +102,8 @@ def _validate_models(names: list[str]) -> None:
 def _result_to_api(result: Any) -> dict[str, Any]:
     return {
         "model": result.model_name,
+        "total_images": result.total_images,
+        "inference_backend": result.inference_backend,
         "map50": result.map50,
         "map50_95": result.map50_95,
         "precision": result.overall_precision,
@@ -136,6 +139,7 @@ async def start_benchmark_run(request: BenchmarkRequest):
     config = {
         "models": request.models,
         "dataset": dataset,
+        "split": request.split,
         "confidence": request.confidence,
         "max_images": request.max_images,
     }
@@ -152,6 +156,8 @@ async def start_benchmark_run(request: BenchmarkRequest):
         _update_run(run_id, "running", None)
         results: list[dict[str, Any]] = []
         try:
+            ctx.raise_if_cancelled()
+            samples, _ = load_yolo_dataset(dataset, split=request.split)
             for index, model_name in enumerate(request.models):
                 ctx.raise_if_cancelled()
                 benchmark = ModelBenchmark.from_registry(
@@ -159,6 +165,8 @@ async def start_benchmark_run(request: BenchmarkRequest):
                     dataset_path=dataset,
                     conf=request.confidence,
                     max_images=request.max_images,
+                    split=request.split,
+                    samples=samples,
                 )
                 model_results = benchmark.run()
                 ctx.raise_if_cancelled()

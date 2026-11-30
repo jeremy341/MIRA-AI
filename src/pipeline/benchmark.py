@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import json
-import math
 import time
 from dataclasses import dataclass, field
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
 from ..config import CLASS_NAMES
-from .models import Detection, DetectionModel, ModelRegistry
+from ..detector import Detection, class_id_to_name
+from .models import DetectionModel, ModelRegistry, evaluation_backend, predict_for_evaluation
 
+
+DatasetSplit = Literal["train", "val", "test"]
+DATASET_SPLITS: tuple[DatasetSplit, ...] = ("train", "val", "test")
 
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff")
 
@@ -138,6 +141,8 @@ class BenchmarkResult:
     map50_95: float = 0.0
     errors: list[str] = field(default_factory=list)
     evaluated_on_train: bool = False
+    dataset_split: DatasetSplit | None = None
+    inference_backend: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -155,6 +160,8 @@ class BenchmarkResult:
             "map50_95": self.map50_95,
             "errors": self.errors,
             "evaluated_on_train": self.evaluated_on_train,
+            "dataset_split": self.dataset_split,
+            "inference_backend": self.inference_backend,
         }
 
 
@@ -179,117 +186,116 @@ class _ModelSummaryMetrics:
     map50_95: float
 
 
-def load_yolo_dataset(dataset_path: Path | str) -> tuple[list[tuple[Path, list[dict]]], bool]:
+def load_yolo_dataset(dataset_path: Path | str, *, split: DatasetSplit) -> tuple[list[tuple[Path, list[dict]]], bool]:
+    """Load only the explicitly chosen split; reject missing, malformed or ambiguous inputs."""
     from PIL import Image
+    import yaml
 
-    dataset_path = Path(dataset_path)
-    dataset_config: dict = {}
-    is_yaml_file = dataset_path.suffix.lower() in (".yaml", ".yml")
-    if dataset_path.is_file() and is_yaml_file:
-        import yaml
+    if split not in DATASET_SPLITS:
+        raise ValueError(f"Unknown dataset split {split!r}; choose train, val or test.")
+    dataset_path = Path(dataset_path).expanduser()
+    dataset_root = dataset_path
+    config: dict[str, Any] = {}
+    if dataset_path.is_file() and dataset_path.suffix.lower() in {".yaml", ".yml"}:
+        try:
+            config = yaml.safe_load(dataset_path.read_text(encoding="utf-8"))
+        except (UnicodeError, yaml.YAMLError) as exc:
+            raise ValueError(f"Invalid dataset YAML: {dataset_path}") from exc
+        if not isinstance(config, dict):
+            raise ValueError(f"Dataset YAML must be a mapping: {dataset_path}")
+        configured_root = config.get("path", ".")
+        if not isinstance(configured_root, str) or not configured_root.strip():
+            raise ValueError("YOLO dataset 'path' must be a directory path.")
+        dataset_root = dataset_path.parent / Path(configured_root).expanduser()
+        configured_split = config.get(split)
+        if not isinstance(configured_split, str) or not configured_split.strip():
+            raise ValueError(f"Dataset YAML must name the '{split}' image directory (one directory, not a list).")
 
-        dataset_config = yaml.safe_load(dataset_path.read_text(encoding="utf-8")) or {}
-        dataset_root = dataset_path.parent
-        configured_root = dataset_config.get("path")
-        if configured_root:
-            configured_root_path = Path(configured_root)
-            if configured_root_path.is_absolute():
-                dataset_root = configured_root_path
-            else:
-                dataset_root = dataset_root / configured_root_path
+        image_dir = dataset_root / Path(configured_split).expanduser()
+        parts = list(image_dir.parts)
+        if "images" in parts:
+            images_index = len(parts) - 1 - parts[::-1].index("images")
+            parts[images_index] = "labels"
+            label_dir = Path(*parts)
+        else:
+            label_dir = dataset_root / "labels" / split
+    elif dataset_path.is_dir():
+        image_dir = dataset_root / "images" / split
+        label_dir = dataset_root / "labels" / split
     else:
-        dataset_root = dataset_path
+        raise FileNotFoundError(f"Dataset YAML or directory not found: {dataset_path}")
 
-    def split_directories(split_name: str) -> tuple[Path, Path]:
-        configured_split = dataset_config.get(split_name)
-        if isinstance(configured_split, list):
-            configured_split = configured_split[0] if configured_split else None
-        if configured_split:
-            image_dir = Path(configured_split)
-            if not image_dir.is_absolute():
-                image_dir = dataset_root / image_dir
-            image_parts = list(image_dir.parts)
-            if "images" in image_parts:
-                images_index = image_parts.index("images")
-                image_parts[images_index] = "labels"
-                label_dir = Path(*image_parts)
-            else:
-                label_dir = dataset_root / "labels" / split_name
-            return image_dir, label_dir
-        return dataset_root / "images" / split_name, dataset_root / "labels" / split_name
-
-    split_name = "val"
-    evaluated_on_train = False
-    image_dir, label_dir = split_directories(split_name)
-    if not image_dir.exists():
-        from ..logger import get_logger as _get_logger
-
-        _get_logger(__name__).warning(
-            "Validation split not found in %s - falling back to train split. "
-            "Metrics may be inflated because the model is evaluated on training data.",
-            dataset_root,
-        )
-        split_name = "train"
-        evaluated_on_train = True
-        image_dir, label_dir = split_directories(split_name)
-        if not image_dir.exists():
-            raise FileNotFoundError(f"No images/val (or train) directory found in {dataset_root}")
-
-    samples: list[tuple[Path, list[dict]]] = []
-    skipped = 0
+    if not image_dir.is_dir():
+        raise FileNotFoundError(f"Image directory for dataset split '{split}' not found: {image_dir}")
+    if split != "train":
+        train = config.get("train")
+        train_paths = train if isinstance(train, list) else [train or "images/train"]
+        if any(
+            image_dir.resolve() == (dataset_root / Path(path).expanduser()).resolve()
+            for path in train_paths
+            if isinstance(path, str) and path.strip()
+        ):
+            raise ValueError(f"Dataset split '{split}' points at the training image directory: {image_dir}")
+    if not label_dir.is_dir():
+        raise FileNotFoundError(f"Label directory for dataset split '{split}' not found: {label_dir}")
     image_paths = sorted(
         path for path in image_dir.iterdir() if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
     )
+    if not image_paths:
+        raise ValueError(f"Dataset split '{split}' has no supported images: {image_dir}")
+    if len({path.stem for path in image_paths}) != len(image_paths):
+        raise ValueError(f"Dataset split '{split}' has duplicate image stems: {image_dir}")
+
+    samples: list[tuple[Path, list[dict]]] = []
     for img_path in image_paths:
         label_path = label_dir / f"{img_path.stem}.txt"
-
         try:
             with Image.open(img_path) as img:
                 image_width, image_height = img.size
-        except (OSError, ValueError):
-            skipped += 1
-            continue
+                img.verify()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Cannot read image in dataset split '{split}': {img_path}") from exc
 
+        if not label_path.is_file():
+            raise FileNotFoundError(f"Missing label: {label_path}. Use an empty label file for a negative image.")
+        try:
+            label_lines = label_path.read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeError) as exc:
+            raise ValueError(f"Cannot read label in dataset split '{split}': {label_path}") from exc
         objects_for_image: list[dict] = []
-        if label_path.exists():
+        for line_number, label_line in enumerate(label_lines, 1):
+            fields = label_line.split()
+            if not fields:
+                continue
             try:
-                label_lines = label_path.read_text(encoding="utf-8").splitlines()
-            except OSError:
-                label_lines = []
-            for label_line in label_lines:
-                fields = label_line.strip().split()
-                if len(fields) < 5:
-                    continue
-                try:
-                    class_id = int(fields[0])
-                    coordinates = [float(value) for value in fields[1:]]
-                except ValueError:
-                    continue
-                if class_id < 0 or not all(math.isfinite(value) for value in coordinates):
-                    continue
+                class_id = int(fields[0])
+                coordinates = [float(value) for value in fields[1:]]
+                if not 0 <= class_id < len(CLASS_NAMES) or not all(0.0 <= value <= 1.0 for value in coordinates):
+                    raise ValueError("invalid class ID or normalized coordinate")
                 if len(coordinates) == 4:
                     center_x, center_y, box_width, box_height = coordinates
-                    left = (center_x - box_width / 2) * image_width
-                    top = (center_y - box_height / 2) * image_height
-                    right = (center_x + box_width / 2) * image_width
-                    bottom = (center_y + box_height / 2) * image_height
+                    left, top = center_x - box_width / 2, center_y - box_height / 2
+                    right, bottom = center_x + box_width / 2, center_y + box_height / 2
                 elif len(coordinates) >= 6 and len(coordinates) % 2 == 0:
-                    x_coordinates = coordinates[0::2]
-                    y_coordinates = coordinates[1::2]
-                    left = min(x_coordinates) * image_width
-                    top = min(y_coordinates) * image_height
-                    right = max(x_coordinates) * image_width
-                    bottom = max(y_coordinates) * image_height
+                    x_coordinates, y_coordinates = coordinates[0::2], coordinates[1::2]
+                    left, top = min(x_coordinates), min(y_coordinates)
+                    right, bottom = max(x_coordinates), max(y_coordinates)
                 else:
-                    continue
-                objects_for_image.append({"class_id": class_id, "bbox": [left, top, right, bottom]})
+                    raise ValueError("expected a bounding box or polygon")
+                if right <= left or bottom <= top:
+                    raise ValueError("bounding box has no area")
+            except ValueError as exc:
+                raise ValueError(f"Invalid YOLO label {label_path}:{line_number}: {exc}") from exc
+            objects_for_image.append(
+                {
+                    "class_id": class_id,
+                    "bbox": [left * image_width, top * image_height, right * image_width, bottom * image_height],
+                }
+            )
         samples.append((img_path, objects_for_image))
 
-    print(
-        f"  Loaded {len(samples)} images from {dataset_root.name}/{split_name}"
-        + (f" (skipped {skipped})" if skipped else "")
-    )
-    return samples, evaluated_on_train
+    print(f"  Loaded {len(samples)} images from dataset split '{split}': {image_dir}")
+    return samples, split == "train"
 
 
 def _compute_ap_for_class(
@@ -398,6 +404,9 @@ class ModelBenchmark:
         inference_iou: float = 0.7,
         evaluation_iou: float = 0.5,
         max_images: int | None = None,
+        *,
+        split: DatasetSplit | None = None,
+        samples: list[tuple[Path, list[dict]]] | None = None,
     ):
         if models:
             self.models = models
@@ -412,9 +421,14 @@ class ModelBenchmark:
         self.inference_iou = inference_iou
         self.evaluation_iou = evaluation_iou
         self.max_images = max_images
-        self.evaluated_on_train = False
-        if self.dataset is not None:
-            self.samples, self.evaluated_on_train = load_yolo_dataset(self.dataset)
+        self.dataset_split = split
+        self.evaluated_on_train = split == "train"
+        self.samples = [] if samples is None else samples
+        if self.dataset is not None or samples is not None:
+            if split not in DATASET_SPLITS:
+                raise ValueError("A benchmark requires an explicit dataset split: train, val or test.")
+            if samples is None and self.dataset is not None:
+                self.samples, self.evaluated_on_train = load_yolo_dataset(self.dataset, split=split)
 
     @classmethod
     def from_registry(
@@ -425,8 +439,13 @@ class ModelBenchmark:
         inference_iou: float = 0.7,
         evaluation_iou: float = 0.5,
         max_images: int | None = None,
+        *,
+        split: DatasetSplit,
+        samples: list[tuple[Path, list[dict]]] | None = None,
     ) -> ModelBenchmark:
-        # Create benchmark from model names using ModelRegistry.
+        # Validate the requested split before loading model weights.
+        if samples is None:
+            samples, _ = load_yolo_dataset(dataset_path, split=split)
         model_registry = ModelRegistry()
         model_registry.discover()
         models = []
@@ -440,12 +459,16 @@ class ModelBenchmark:
             inference_iou=inference_iou,
             evaluation_iou=evaluation_iou,
             max_images=max_images,
+            split=split,
+            samples=samples,
         )
 
     def run(self) -> list[BenchmarkResult]:
         # Evaluate every model and return structured results.
 
         samples = self.samples[: self.max_images] if self.max_images else self.samples
+        if not samples:
+            raise ValueError("Cannot run a benchmark without images.")
         results: list[BenchmarkResult] = []
 
         for model in self.models:
@@ -479,7 +502,7 @@ class ModelBenchmark:
         for img_path, gt_objects in samples:
             try:
                 start_time = time.perf_counter()
-                result = model.predict(str(img_path), conf=0.0, iou=self.inference_iou)
+                result = predict_for_evaluation(model, str(img_path), conf=0.0, iou=self.inference_iou)
                 elapsed_seconds = time.perf_counter() - start_time
                 total_latency_ms += elapsed_seconds * 1000
                 successful_predictions += 1
@@ -501,10 +524,7 @@ class ModelBenchmark:
                 prediction_objects: list[Detection] = []
                 for prediction in predictions_for_f1:
                     class_id = prediction["class_id"]
-                    if 0 <= class_id < len(CLASS_NAMES):
-                        class_name = CLASS_NAMES[class_id]
-                    else:
-                        class_name = f"class_{class_id}"
+                    class_name = class_id_to_name(class_id, CLASS_NAMES)
                     prediction_objects.append(
                         Detection(
                             class_id=class_id,
@@ -652,6 +672,8 @@ class ModelBenchmark:
             map50_95=summary.map50_95,
             errors=evaluation.errors,
             evaluated_on_train=self.evaluated_on_train,
+            dataset_split=self.dataset_split,
+            inference_backend=evaluation_backend(model),
         )
 
     @staticmethod

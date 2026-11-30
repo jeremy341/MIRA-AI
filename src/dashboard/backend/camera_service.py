@@ -8,13 +8,12 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
-import numpy as np
 import psutil
-from PIL import Image, ImageOps
 
 from ultralytics import YOLO
 from src.config import BYTE_TRACK_CONFIG_PATH as BYTE_TRACK_CONFIG_PATH
 from src.config import CLASS_NAMES, DETECTION_DIR, get_tflite_imgsz
+from src.detector import PREVIEW_SIZE, class_id_to_name, decode_still_image, run_yolo
 from src.hardware import USBCamera
 from src.logger import get_logger
 from src.dashboard.backend.models import Detection, SystemMetrics, Statistics, SystemStatus, ModelConfig
@@ -49,7 +48,7 @@ class CameraService:
 
         self.model = None
         self.model_config = None
-        self._loaded_model_name = None
+        self._still_model: tuple[str, Any, int] | None = None
         self.is_tflite_int8 = False
         self.img_size = 640
 
@@ -152,7 +151,7 @@ class CameraService:
         with self._lock:
             self.model = model
             self.model_config = model_config
-            self._loaded_model_name = model_name
+            self._still_model = None
             self.is_tflite_int8 = is_tflite_int8
             self.img_size = img_size
 
@@ -192,24 +191,15 @@ class CameraService:
                     self._image_detection_active = False
 
     def _predict_image(self, payload: bytes, confidence: float, config: ModelConfig):
-        try:
-            with Image.open(BytesIO(payload), formats=["JPEG", "PNG"]) as source:
-                if source.width * source.height > 16_000_000:
-                    raise ValueError("Choose an image no larger than 16 megapixels.")
-                image = ImageOps.exif_transpose(source).convert("RGB")
-        except Image.DecompressionBombError as exc:
-            raise ValueError("Choose an image no larger than 16 megapixels.") from exc
-        except (OSError, SyntaxError) as exc:
-            raise ValueError("Choose a valid JPEG or PNG image.") from exc
-
-        image.thumbnail((1280, 1280))
-        if self._loaded_model_name == config.name:
-            model = self.model
-            image_size = self.img_size
-        else:
+        image, frame = decode_still_image(BytesIO(payload), thumbnail=PREVIEW_SIZE)
+        if self._still_model is None or self._still_model[0] != config.name:
+            # Older Ultralytics versions keep ByteTrack callbacks active on a YOLO
+            # instance after track(). Cache an independent predictor for still images.
             model, _, _, image_size = self._load_model(config.name, config)
-        frame = np.asarray(image)[:, :, ::-1].copy()
-        results = model.predict(frame, imgsz=image_size, conf=confidence, iou=config.iou_threshold, verbose=False)
+            self._still_model = (config.name, model, image_size)
+        else:
+            _, model, image_size = self._still_model
+        results = run_yolo(model, frame, imgsz=image_size, conf=confidence, iou=config.iou_threshold)
         detections = self._process_results(results, confidence)
         preview = BytesIO()
         image.save(preview, format="JPEG", quality=90)
@@ -248,8 +238,6 @@ class CameraService:
         return self._result_processor.process(results, conf_threshold, reject_threshold)
 
     def _class_id_to_name(self, class_id: int) -> str:
-        from src.visualize import class_id_to_name
-
         return class_id_to_name(class_id, CLASS_NAMES)
 
     def _update_performance_metrics(self, inference_time: float, results=None):

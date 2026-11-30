@@ -466,9 +466,9 @@ def test_image_validation_rejects_bad_model_invalid_confidence_and_bad_content(a
 
 
 def test_image_upload_rejects_images_over_16_megapixels(api_client, monkeypatch):
-    from src.dashboard.backend.v1 import batch_runner
+    from src import detector
 
-    monkeypatch.setattr(batch_runner, "MAX_IMAGE_PIXELS", 100)
+    monkeypatch.setattr(detector, "MAX_STILL_PIXELS", 100)
     response = api_client.post(
         "/api/v1/batch/images",
         data={"model_name": "demo.pt"},

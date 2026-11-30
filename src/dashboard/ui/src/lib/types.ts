@@ -353,6 +353,8 @@ export interface BenchmarkClassMetrics {
 /** One model's row in a benchmark run (`_result_to_api` in benchmark.py). */
 export interface BenchmarkModelResult {
   model: string;
+  total_images?: number;
+  inference_backend?: string | null;
   map50: number;
   map50_95: number;
   precision: number;
@@ -366,10 +368,13 @@ export interface BenchmarkModelResult {
   errors: string[];
 }
 
+export type BenchmarkSplit = "train" | "val" | "test";
+
 /** The `config` a run was started with, as stored by benchmark.py (`dataset` is the resolved path). */
 export interface BenchmarkConfig {
   models: string[];
   dataset: string;
+  split?: BenchmarkSplit; // Historical runs did not record their split.
   confidence: number;
   max_images: number | null;
 }
@@ -393,6 +398,7 @@ export interface BenchmarkRunListResponse {
 export interface BenchmarkRunCreateBody {
   models: string[];
   dataset?: string;
+  split: BenchmarkSplit;
   confidence: number;
   max_images?: number;
 }

@@ -85,6 +85,8 @@ def test_benchmark_json_keys_and_comparison_sorting_are_stable():
         "map50_95",
         "errors",
         "evaluated_on_train",
+        "dataset_split",
+        "inference_backend",
     ]
     table = ModelBenchmark.comparison_table(
         [
@@ -140,7 +142,7 @@ def test_per_class_ap_ignores_conf_threshold_and_counts_wrong_confidence_detecti
     assert model.calls == [("image.jpg", 0.0, 0.5)]
 
 
-def test_dataset_loader_keeps_polygon_boxes_and_falls_back_to_train(tmp_path):
+def test_dataset_loader_keeps_polygon_boxes_and_never_falls_back_to_train(tmp_path):
     dataset_root = tmp_path / "dataset"
     image_dir = dataset_root / "images" / "train"
     label_dir = dataset_root / "labels" / "train"
@@ -150,7 +152,9 @@ def test_dataset_loader_keeps_polygon_boxes_and_falls_back_to_train(tmp_path):
     Image.new("RGB", (100, 50)).save(image_path)
     (label_dir / "sample.txt").write_text("1 0.1 0.2 0.5 0.2 0.4 0.8\n", encoding="utf-8")
 
-    samples, evaluated_on_train = load_yolo_dataset(dataset_root)
+    with pytest.raises(FileNotFoundError, match="split 'test'"):
+        load_yolo_dataset(dataset_root, split="test")
+    samples, evaluated_on_train = load_yolo_dataset(dataset_root, split="train")
 
     assert evaluated_on_train is True
     assert samples == [(image_path, [{"class_id": 1, "bbox": [10.0, 10.0, 50.0, 40.0]}])]
@@ -208,7 +212,7 @@ def test_main_writes_summary_json_table_and_plot_files(tmp_path, monkeypatch, ca
 
     class Benchmark:
         def __init__(self, **kwargs):
-            self.samples = []
+            self.samples = samples
             self.evaluated_on_train = False
 
         def run(self):
@@ -229,6 +233,7 @@ def test_main_writes_summary_json_table_and_plot_files(tmp_path, monkeypatch, ca
                 "model": "mira.pt",
                 "data": "dataset.yaml",
                 "conf": 0.25,
+                "split": "test",
                 "output": str(output_dir),
             },
         )(),
@@ -238,7 +243,6 @@ def test_main_writes_summary_json_table_and_plot_files(tmp_path, monkeypatch, ca
     monkeypatch.setattr(evaluate, "resolve_safe_path", lambda path, root: model_path)
     monkeypatch.setattr(evaluate, "ModelRegistry", Registry)
     monkeypatch.setattr(evaluate, "ModelBenchmark", Benchmark)
-    monkeypatch.setattr(evaluate, "load_yolo_dataset", lambda path: (samples, False))
     monkeypatch.setattr(evaluate, "build_confusion_matrix", lambda *args: np.zeros((2, 2), dtype=int))
     monkeypatch.setattr(
         evaluate, "plot_confusion_matrix", lambda matrix, target: (target / "confusion_matrix.png").write_bytes(b"x")
@@ -256,7 +260,12 @@ def test_main_writes_summary_json_table_and_plot_files(tmp_path, monkeypatch, ca
     evaluate.main()
 
     exported = json.loads((output_dir / "metrics.json").read_text(encoding="utf-8"))
-    assert exported["eval_args"] == {"conf": 0.25, "data": str(tmp_path / "dataset.yaml"), "model": "mira.pt"}
+    assert exported["eval_args"] == {
+        "conf": 0.25,
+        "data": str(tmp_path / "dataset.yaml"),
+        "split": "test",
+        "model": "mira.pt",
+    }
     assert exported["per_class_ap"] == {"paper": 0.5}
     assert exported["confusion_matrix"] == [[0, 0], [0, 0]]
     assert (output_dir / "comparison_table.txt").read_text(encoding="utf-8") == "comparison"

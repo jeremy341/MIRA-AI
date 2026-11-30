@@ -15,7 +15,7 @@ if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))
 
 from src.config import CLASS_NAMES, ROOT_DIR
-from src.pipeline.benchmark import BenchmarkResult, ModelBenchmark
+from src.pipeline.benchmark import DATASET_SPLITS, BenchmarkResult, ModelBenchmark
 from src.pipeline.models import ModelRegistry
 
 matplotlib.use("Agg")
@@ -146,6 +146,7 @@ def main() -> None:
         required=True,
         help="Path to YOLO-format dataset YAML or directory.",
     )
+    parser.add_argument("--split", choices=DATASET_SPLITS, required=True, help="Dataset split to evaluate.")
     parser.add_argument("--batch", type=int, default=1, help="Batch size")
     parser.add_argument("--conf", type=float, default=0.5, help="Confidence threshold (default: 0.5).")
     parser.add_argument(
@@ -178,7 +179,10 @@ def main() -> None:
             sys.exit(1)
 
     print(f"Comparing {len(models)} models on {dataset_path.name}...")
-    benchmark = ModelBenchmark(models=models, dataset=dataset_path, conf=args.conf)
+    try:
+        benchmark = ModelBenchmark(models=models, dataset=dataset_path, conf=args.conf, split=args.split)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     results = benchmark.run()
 
     table_md = build_comparison(results)
