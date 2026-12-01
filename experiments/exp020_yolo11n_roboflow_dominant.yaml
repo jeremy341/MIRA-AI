@@ -2,6 +2,11 @@ name: exp020
 model: yolo11n.pt
 dataset: datasets/exp020_roboflow_dominant/dataset.yaml
 dataset_policy: "Roboflow 70%, TACO 20%, dmedhi 5%, TrashNet 5% by training-image count"
+source_mix_percent:
+  roboflow: 70
+  taco: 20
+  dmedhi: 5
+  trashnet: 5
 train_images: 6000
 epochs: 120
 batch_size: 32
