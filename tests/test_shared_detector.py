@@ -8,7 +8,7 @@ from PIL import Image
 
 from src.config import BYTE_TRACK_CONFIG_PATH
 from src.dashboard.backend.engine.result_processing import ResultProcessor
-from src.detector import class_id_to_name, iter_yolo_detections, run_yolo
+from mira.detection_common import class_id_to_name, iter_yolo_detections, run_yolo
 from src.pipeline.benchmark import ModelBenchmark, load_yolo_dataset
 from src.pipeline.models import YOLOAdapter, evaluation_backend, predict_for_evaluation
 

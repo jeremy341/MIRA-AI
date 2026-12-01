@@ -1,6 +1,6 @@
 # Tests to verify _FrameBuffer instance isolation.
 
-from src.hardware import _FrameBuffer
+from mira.hardware import _FrameBuffer
 
 
 def test_framebuffer_locks_are_isolated():
@@ -18,7 +18,7 @@ def test_framebuffer_running_is_isolated():
 
 def test_frame_buffer_returns_independent_array_copy():
     import numpy as np
-    from src.hardware import _FrameBuffer
+    from mira.hardware import _FrameBuffer
 
     buffer = _FrameBuffer()
     source = np.array([1, 2, 3])

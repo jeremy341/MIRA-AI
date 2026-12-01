@@ -1,0 +1,45 @@
+# MIRA sorting policy: the rules that turn detections into "put this in bin N".
+# Use it with:  mira sort conveyor.mp4 --policy sorting_policy.yaml
+# Every key is optional; a missing key keeps the default shown here.
+
+# Which bin each class goes to. A class that is not listed goes to reject_bin.
+bins:
+  glass: bin_1
+  metal: bin_2
+  paper: bin_3
+  plastic: bin_4
+  trash: bin_5
+reject_bin: reject
+
+# An object is decided only when it has been seen in this many frames. This filters one-frame flicker.
+min_frames: 3
+
+# The winning class needs this mean confidence over those frames, and this share of the confidence votes.
+# Objects that fail go to reject_bin, and the reason is logged.
+min_confidence: 0.5
+min_agreement: 0.6
+
+# Boxes smaller than this fraction of the image are ignored.
+min_area_fraction: 0.002
+
+# When to decide.
+#   immediate: as soon as min_frames is reached
+#   line:      when the object centre crosses a line (a conveyor where objects pass a sensor line)
+#   zone:      when the object centre is inside a rectangle
+trigger: immediate
+line_axis: y          # y = a horizontal line, x = a vertical line
+line_position: 0.5    # 0 to 1, a fraction of the image height (y) or width (x)
+line_direction: any   # any, positive (increasing y or x) or negative
+zone: [0.25, 0.25, 0.75, 0.75]   # x1, y1, x2, y2 as fractions of the image
+
+# The actuator needs time to move. Wait this many frames between two commands; decisions in between queue up,
+# and more than max_queue waiting decisions are dropped (and counted).
+min_gap_frames: 0
+max_queue: 5
+
+# An object that is not seen for this many frames is forgotten.
+max_age: 5
+
+# A new track with a consistent predicted position and motion can inherit a recent object's identity for this long.
+# This prevents a brief tracking break from producing a second decision for the same physical object.
+fragment_merge_window_frames: 10

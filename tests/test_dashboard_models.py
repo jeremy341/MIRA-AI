@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pydantic import ValidationError
 
-from src.dashboard.backend.models import (
+from mira.dashboard.backend.models import (
     CameraConfig,
     Detection,
     ModelConfig,
@@ -196,7 +196,7 @@ class TestSystemStatus:
 class TestDashboardCommands:
     @pytest.mark.asyncio
     async def test_start_stream_reports_missing_camera_then_model(self):
-        from src.dashboard.backend.command_service import DashboardCommandService
+        from mira.dashboard.backend.command_service import DashboardCommandService
 
         camera_service = MagicMock()
         camera_service.get_status_snapshot.return_value = {
@@ -214,7 +214,7 @@ class TestDashboardCommands:
 
     @pytest.mark.asyncio
     async def test_stop_stream_preserves_failed_worker_message(self):
-        from src.dashboard.backend.command_service import DashboardCommandService
+        from mira.dashboard.backend.command_service import DashboardCommandService
 
         camera_service = MagicMock()
         camera_service.get_status_snapshot.return_value = {"streaming": False}
@@ -227,7 +227,7 @@ class TestDashboardCommands:
 
 
 def test_history_payload_keeps_collection_key_count_and_timestamp():
-    from src.dashboard.backend.main import _history_payload
+    from mira.dashboard.backend.main import _history_payload
 
     items = [MagicMock(model_dump=MagicMock(return_value={"fps": 30.0}))]
 

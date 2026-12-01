@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from src.dashboard.backend.camera_service import CameraService
-from src.dashboard.backend.models import Detection
+from mira.dashboard.backend.camera_service import CameraService
+from mira.dashboard.backend.models import Detection
 
 
 def test_get_statistics_averages_confidence_per_class():

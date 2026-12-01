@@ -6,7 +6,7 @@ import sys
 from unittest.mock import MagicMock, mock_open, patch
 
 
-from src.deploy import (
+from mira.deploy import (
     HardwareInfo,
     detect_hardware,
     suggest_model,
@@ -90,7 +90,7 @@ def test_suggest_model_cpu_only():
 
 
 def test_suggest_model_none_calls_detect():
-    with patch("src.deploy.detect_hardware") as mock_detect:
+    with patch("mira.deploy.detect_hardware") as mock_detect:
         mock_detect.return_value = HardwareInfo(platform="linux", arch="x86_64")
         result = suggest_model()
         assert result == "pt"
@@ -98,14 +98,17 @@ def test_suggest_model_none_calls_detect():
 
 
 def test_check_environment_no_opencv():
-    with patch("src.deploy.detect_hardware") as mock_detect:
+    with patch("mira.deploy.detect_hardware") as mock_detect:
         mock_detect.return_value = HardwareInfo(platform="linux", arch="x86_64", has_opencv=False)
         warnings = check_environment()
         assert any("OpenCV" in w for w in warnings)
 
 
 def test_check_environment_no_frameworks():
-    with patch("src.deploy.detect_hardware") as mock_detect:
+    with (
+        patch("mira.deploy.detect_hardware") as mock_detect,
+        patch("mira.deploy._module_available", return_value=False),
+    ):
         mock_detect.return_value = HardwareInfo(
             platform="linux", arch="x86_64", has_opencv=True, has_torch=False, has_tensorflow=False
         )
@@ -113,8 +116,19 @@ def test_check_environment_no_frameworks():
         assert any("deep learning framework" in w for w in warnings)
 
 
+def test_check_environment_onnxruntime_alone_is_enough():
+    with (
+        patch("mira.deploy.detect_hardware") as mock_detect,
+        patch("mira.deploy._module_available", side_effect=lambda name: name == "onnxruntime"),
+    ):
+        mock_detect.return_value = HardwareInfo(
+            platform="linux", arch="x86_64", has_opencv=True, has_torch=False, has_tensorflow=False
+        )
+        assert check_environment() == []
+
+
 def test_check_environment_healthy():
-    with patch("src.deploy.detect_hardware") as mock_detect:
+    with patch("mira.deploy.detect_hardware") as mock_detect:
         mock_detect.return_value = HardwareInfo(platform="linux", arch="x86_64", has_opencv=True, has_torch=True)
         warnings = check_environment()
         assert warnings == []

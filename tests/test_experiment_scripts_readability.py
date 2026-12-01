@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from scripts import capture_classifier_frames, compare, profile, run_exp020, train_detector_kaggle
-from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
+from mira.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 
 
 def make_exp020_sample(source, source_id, folder, split="train", image_bytes=None):

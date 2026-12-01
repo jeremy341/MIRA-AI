@@ -4,10 +4,10 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from src.cli import main
-from src.exceptions import ConfigError
-from src.pipeline.strategies import TrainConfig, YOLOStrategy
-from src.pipeline.training_data import load_detection_training_classes
+from mira.cli import main
+from mira.exceptions import ConfigError
+from mira.pipeline.strategies import TrainConfig, YOLOStrategy
+from mira.pipeline.training_data import load_detection_training_classes
 
 
 def _write_dataset(tmp_path, **overrides):

@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 import pytest
 
-from src.dashboard.backend import main as dashboard_main
-from src.dashboard.backend.main import app
-from src.dashboard.backend.v1 import hardware_sampler
-from src.dashboard.backend.v1.routers import hardware
-from src.dashboard.backend.v1.state import get_db, get_events
+from mira.dashboard.backend import main as dashboard_main
+from mira.dashboard.backend.main import app
+from mira.dashboard.backend.v1 import hardware_sampler
+from mira.dashboard.backend.v1.routers import hardware
+from mira.dashboard.backend.v1.state import get_db, get_events
 
 
 def _disable_sampler_writes(monkeypatch):

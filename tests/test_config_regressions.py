@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import pytest
-from src import config
-from src.exceptions import CameraError, ConfigError
+from mira import config
+from mira.exceptions import CameraError, ConfigError
 
 
 def test_empty_yaml_is_a_config_error(tmp_path, monkeypatch):
@@ -45,7 +45,7 @@ def test_camera_property_failure_is_reported(monkeypatch):
 
 
 def test_camera_properties_keep_requested_values_in_order(monkeypatch):
-    from src import config
+    from mira import config
 
     cv2 = SimpleNamespace(
         CAP_PROP_FOURCC=1,

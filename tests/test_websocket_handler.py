@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import numpy as np
 import pytest
 
-from src.dashboard.backend.models import Detection, SystemMetrics, SystemStatus, WasteClass
-from src.dashboard.backend.websocket_handler import WebSocketHandler
+from mira.dashboard.backend.models import Detection, SystemMetrics, SystemStatus, WasteClass
+from mira.dashboard.backend.websocket_handler import WebSocketHandler
 
 
 @pytest.fixture

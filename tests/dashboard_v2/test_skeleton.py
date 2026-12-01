@@ -8,10 +8,10 @@ import time
 
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend.v1.events import EventBus
-from src.dashboard.backend.v1.jobs import JobCancelledError, JobManager
-from src.dashboard.backend.v1.state import get_db, get_events, get_jobs
-from src.dashboard.backend.v1.storage import Database
+from mira.dashboard.backend.v1.events import EventBus
+from mira.dashboard.backend.v1.jobs import JobCancelledError, JobManager
+from mira.dashboard.backend.v1.state import get_db, get_events, get_jobs
+from mira.dashboard.backend.v1.storage import Database
 
 EXPECTED_TABLES = {
     "sessions",
@@ -124,7 +124,7 @@ def test_singletons_use_the_isolated_database(tmp_path):
 
 
 def test_app_mounts_v1_and_runs_lifespan():
-    from src.dashboard.backend.main import app
+    from mira.dashboard.backend.main import app
 
     with TestClient(app) as client:
         assert client.get("/api/status").status_code == 200

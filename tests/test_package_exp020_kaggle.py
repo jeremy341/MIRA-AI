@@ -47,7 +47,9 @@ def test_zip_unpack_rejects_unexpected_members(tmp_path):
         "DATASET_METADATA": kaggle.DATASET_METADATA,
         "EXPECTED_MANIFEST_SHA": None,
     }
-    setup = kaggle.SETUP.replace("/kaggle/working", str(work)).replace("/kaggle/input", str(tmp_path / "input"))
+    setup = kaggle.SETUP.replace("/kaggle/working", work.as_posix()).replace(
+        "/kaggle/input", (tmp_path / "input").as_posix()
+    )
     with pytest.raises(RuntimeError, match="Invalid entry"):
         exec(compile(setup, "notebook setup", "exec"), settings)
     assert not (work / "escape").exists()

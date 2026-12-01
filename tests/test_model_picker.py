@@ -3,7 +3,7 @@
 import sys
 from unittest.mock import MagicMock, patch
 
-from src.model_picker import _getch, pick_model
+from mira.model_picker import _getch, pick_model
 
 
 def _setup_win_mock(getch_return=None, getch_side_effect=None, kbhit_return=False):
@@ -213,7 +213,7 @@ def test_pick_model_empty_after_filter():
 def test_pick_model_single_item_select():
     mock_getch = MagicMock(side_effect=["ENTER", "y"])
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result == "model1"
 
@@ -221,7 +221,7 @@ def test_pick_model_single_item_select():
 def test_pick_model_filter_func():
     mock_getch = MagicMock(side_effect=["ENTER", "y"])
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(
                 ["model1", "model2", "model3"],
                 filter_func=lambda x: x == "model1",
@@ -232,7 +232,7 @@ def test_pick_model_filter_func():
 def test_pick_model_cancel_via_item():
     mock_getch = MagicMock(side_effect=["DOWN", "ENTER"])
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result is None
 
@@ -240,7 +240,7 @@ def test_pick_model_cancel_via_item():
 def test_pick_model_esc_cancel():
     mock_getch = MagicMock(return_value="ESC")
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result is None
 
@@ -248,7 +248,7 @@ def test_pick_model_esc_cancel():
 def test_pick_model_ctrl_c_cancel():
     mock_getch = MagicMock(return_value="CTRL_C")
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result is None
 
@@ -256,7 +256,7 @@ def test_pick_model_ctrl_c_cancel():
 def test_pick_model_confirm_reject():
     mock_getch = MagicMock(side_effect=["ENTER", "n", "ENTER", "y"])
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result == "model1"
 
@@ -264,6 +264,6 @@ def test_pick_model_confirm_reject():
 def test_pick_model_navigation_wrap():
     mock_getch = MagicMock(side_effect=["UP", "UP", "ENTER", "y"])
     with patch("os.system"):
-        with patch("src.model_picker._getch", mock_getch):
+        with patch("mira.model_picker._getch", mock_getch):
             result = pick_model(["model1"])
     assert result == "model1"

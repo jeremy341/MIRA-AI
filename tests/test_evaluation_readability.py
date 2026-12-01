@@ -6,8 +6,8 @@ import pytest
 from PIL import Image
 
 from scripts import evaluate
-from src.config import CLASS_NAMES
-from src.pipeline.benchmark import (
+from mira.config import CLASS_NAMES
+from mira.pipeline.benchmark import (
     BenchmarkResult,
     ModelBenchmark,
     PerClassMetrics,
@@ -16,7 +16,7 @@ from src.pipeline.benchmark import (
     load_yolo_dataset,
     match_predictions,
 )
-from src.pipeline.models import Detection
+from mira.pipeline.models import Detection
 
 
 def detection(class_id, box, confidence=0.9):
@@ -182,7 +182,7 @@ def test_benchmark_preserves_threshold_latency_and_failure_accounting(monkeypatc
         (Path("bad.jpg"), [{"class_id": 0, "bbox": [0, 0, 10, 10]}]),
     ]
     clock = iter([5.0, 5.002, 6.0])
-    monkeypatch.setattr("src.pipeline.benchmark.time.perf_counter", lambda: next(clock))
+    monkeypatch.setattr("mira.pipeline.benchmark.time.perf_counter", lambda: next(clock))
 
     result = benchmark.run()[0]
 

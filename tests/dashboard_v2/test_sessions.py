@@ -10,9 +10,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend.models import Detection, SystemMetrics, WasteClass
-from src.dashboard.backend.v1.recorder import recorder
-from src.dashboard.backend.v1.state import get_db, get_events
+from mira.dashboard.backend.models import Detection, SystemMetrics, WasteClass
+from mira.dashboard.backend.v1.recorder import recorder
+from mira.dashboard.backend.v1.state import get_db, get_events
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def client():
 
 
 def _app_with_fresh_websocket_queue():
-    from src.dashboard.backend.main import app, websocket_handler
+    from mira.dashboard.backend.main import app, websocket_handler
 
     # The shared legacy handler binds this queue to its first TestClient lifespan loop.
     websocket_handler._broadcast_queue = asyncio.Queue(maxsize=32)

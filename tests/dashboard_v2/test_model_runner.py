@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from src.dashboard.backend.v1 import model_runner
+from mira.dashboard.backend.v1 import model_runner
 
 
 class _Boxes:

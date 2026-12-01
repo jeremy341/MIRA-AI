@@ -37,7 +37,7 @@ See [the experiment log](results/experiments_log.md) for setup, per-class number
 
 ## Compare two models from the current source
 
-Use the current checkout for the explicit split behavior below. Follow the [source setup](CONTRIBUTING.md) and run `git lfs pull` after cloning to hydrate the bundled weight files. For the Svelte interface in a source checkout, see the [dashboard build instructions](src/dashboard/ui/README.md).
+Use the current checkout for the explicit split behavior below. Follow the [source setup](CONTRIBUTING.md) and run `git lfs pull` after cloning to hydrate the bundled weight files. For the Svelte interface in a source checkout, see the [dashboard build instructions](mira/dashboard/ui/README.md).
 
 Use a local YOLO-format dataset and explicitly choose its split:
 
@@ -53,11 +53,15 @@ The current source uses the same Ultralytics detector for first-party benchmarks
 
 From the current source, see [custom detection training and the vision workbench roadmap](docs/VISION_WORKBENCH.md) for the dataset format and CLI workflow.
 
+## Try the unreleased pipeline from source
+
+The current checkout adds a [Python API](docs/guides/python-api.md), [command-line tools](docs/guides/command-line.md), and a [sorting replay and simulation workflow](docs/guides/sorting.md). The published package above does not include these additions. See the [2.0 migration guide](docs/guides/migration-2.0.md) before relying on the new `mira` import name or optional dependency groups. The dashboard still defaults to a simulated sorter; this integration does not validate any physical hardware.
+
 ## Code and further reading
 
 - [Project website and research notes](https://mira-vision.vercel.app/)
 - [Model card, extra weights and ONNX/TFLite exports](https://huggingface.co/Jeremy341/MIRA-AI)
-- [Dataset tools, training and benchmark code](src/pipeline/) and [dashboard contract](docs/dashboard-v2/CONTRACT.md)
+- [Dataset tools, training and benchmark code](mira/pipeline/) and [dashboard contract](docs/dashboard-v2/CONTRACT.md)
 - [Development and testing](CONTRIBUTING.md) and [CI runs](https://github.com/jeremy341/MIRA-AI/actions/workflows/ci.yml)
 
 I used AI tools for parts of the coding and debugging. The problem choice, dataset experiments, model comparisons and decisions about what worked were my own.
