@@ -49,6 +49,10 @@ Adjust the image limit to cover your split; the CLI defaults to 100. Provide a l
 
 The current source uses the same Ultralytics detector for first-party benchmarks and the live/still workflows, without tracking in the benchmark. Custom adapters can use different inference code; reports identify the backend. Do not compare a new run directly with historical results from a different benchmark or backend.
 
+## Train on your own data
+
+From the current source, see [custom detection training and the vision workbench roadmap](docs/VISION_WORKBENCH.md) for the dataset format and CLI workflow.
+
 ## Try the unreleased pipeline from source
 
 The current checkout adds a [Python API](docs/guides/python-api.md), [command-line tools](docs/guides/command-line.md), and a [sorting replay and simulation workflow](docs/guides/sorting.md). The published package above does not include these additions. See the [2.0 migration guide](docs/guides/migration-2.0.md) before relying on the new `mira` import name or optional dependency groups. The dashboard still defaults to a simulated sorter; this integration does not validate any physical hardware.

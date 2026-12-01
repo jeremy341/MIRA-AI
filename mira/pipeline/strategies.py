@@ -15,6 +15,8 @@ from ..serialization import serialize_result, serialize_config, experiment_metad
 
 logger = get_logger(__name__)
 
+GENERIC_DETECTION_MODEL = "yolo11n.pt"
+
 
 @dataclass
 class TrainConfig:
@@ -64,7 +66,7 @@ class TrainConfig:
         return errors
 
     @classmethod
-    def from_yaml(cls, path: str | Path) -> TrainConfig:
+    def from_yaml(cls, path: str | Path, *, custom_detection_dataset: bool | None = None) -> TrainConfig:
         import yaml
         from dataclasses import fields as dc_fields
 
@@ -91,6 +93,8 @@ class TrainConfig:
         if extra:
             unknown_names = list(extra.keys())
             logger.warning("Unknown config keys will be placed in extra dict: %s", unknown_names)
+        if custom_detection_dataset is not None and (custom_detection_dataset or config_values.get("dataset")):
+            config_values.setdefault("model", GENERIC_DETECTION_MODEL)
         config = cls(**config_values, extra=extra)
 
         errors = config.validate()
@@ -111,6 +115,7 @@ class TrainResult:
     metrics: dict[str, Any]
     duration_seconds: float
     exported: list[str] = field(default_factory=list)
+    model_metadata_path: str | None = None
 
 
 class TrainingStrategy(ABC):
@@ -226,8 +231,10 @@ class YOLOStrategy(TrainingStrategy):
         results = model.train(**training_kwargs)
         elapsed = time.time() - t0
 
-        best_path = str(Path(config.project) / config.name / "weights" / "best.pt")
-        last_path = str(Path(config.project) / config.name / "weights" / "last.pt")
+        trainer = getattr(model, "trainer", None)
+        results_dir = Path(getattr(trainer, "save_dir", Path(config.project) / config.name))
+        best_path = str(getattr(trainer, "best", results_dir / "weights" / "best.pt"))
+        last_path = str(getattr(trainer, "last", results_dir / "weights" / "last.pt"))
 
         metrics = {}
         if hasattr(results, "box"):
@@ -243,7 +250,24 @@ class YOLOStrategy(TrainingStrategy):
             duration_seconds=elapsed,
         )
 
-        results_dir = Path(config.project) / config.name
+        if Path(best_path).is_file():
+            names = getattr(model, "names", None)
+            if isinstance(names, dict) and names and sorted(names) == list(range(len(names))):
+                names = [names[index] for index in range(len(names))]
+            if isinstance(names, list) and names and all(isinstance(name, str) for name in names):
+                metadata_path = Path(best_path).with_suffix(".yaml")
+                serialize_config(
+                    {
+                        "schema_version": 1,
+                        "name": results_dir.name,
+                        "task": "detection",
+                        "runtime": "ultralytics",
+                        "class_names": names,
+                        "imgsz": training_kwargs["imgsz"],
+                    },
+                    metadata_path,
+                )
+                train_result.model_metadata_path = str(metadata_path)
         serialize_config(config, results_dir / "config.yaml")
         serialize_result(train_result, results_dir / "results.json")
         meta = experiment_metadata(
