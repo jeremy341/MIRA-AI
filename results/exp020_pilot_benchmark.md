@@ -47,8 +47,23 @@ Numbers below are from the epoch CSVs, not the separate final checkpoint validat
 ## Next run
 
 1. Collect and freeze fresh sorter-camera data with items grouped by physical object and capture session. Cover all five labels, ambiguous trash, lighting changes, overlap, and empty-tray negatives. Use a development split for tuning and keep a separate final test untouched. Check source IDs and exact/near-duplicate images against training.
-2. Run an equal-budget source-mix comparison. Keep pretrained weights, image count, label policy, seed, optimizer, augmentation, and validation fixed. Compare an EXP-014-inspired mix with more TACO and TrashNet against the 70/20/5/5 pilot mix. Then test augmentation or scale up a winning mix separately. Report per-source and per-class coverage and audit ambiguous trash labels, rather than assuming that source percentages guarantee useful coverage.
+2. Run the equal-budget source-mix comparison below. Test augmentation or scale up a winning mix separately. Report per-source and per-class coverage and audit ambiguous trash labels, rather than assuming that source percentages guarantee useful coverage.
 3. Save epoch checkpoints (for example 60, 90, 105, 120 and best validation AP). Compare them on the development split without looking at the final test. Select on material recall and empty-tray false activations at a stated operating threshold; also report box mAP and material confusion. Verify the target hardware/export before replacing the demo default.
+
+### Candidate training mixes
+
+Use **1,200 training images each**, at 640 px, with the same pretrained YOLO11n checkpoint, optimizer, augmentation, label rules, training budget, and independent camera development split. Match material coverage as far as the source allows, and record any unavoidable imbalance instead of padding with duplicates. These are comparison recipes, not claims about the exact historical EXP-014 train split.
+
+| Candidate | Original Roboflow v14 | New ProjectVerba v1 | TACO | TrashNet | dmedhi | What it tests |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| A. Pilot-ratio control | 340 | 500 | 240 | 60 | 60 | What 70/20/5/5 does at the same image budget |
+| B. EXP-014-inspired | 480 | 0 | 360 | 360 | 0 | A less Roboflow-heavy blend with more tabletop and in-context examples |
+| C. ProjectVerba blend | 0 | 480 | 360 | 360 | Whether ProjectVerba improves or hurts the same blend when it replaces v14 |
+| D. ProjectVerba-only | 0 | 1,200 | 0 | 0 | Whether the newly sourced data works on its own or needs the other domains |
+
+Compare **B vs C** with the exact same TACO and TrashNet images. **C vs D** tests adding diverse domains at a fixed budget, while **A** gives a fairer baseline than the existing 3,000-image run. A and D fit within the counts used in the pilot (including 1,250 ProjectVerba training images); confirm enough still pass the new deduplication and class checks. B and C require **210 more eligible TrashNet training images** beyond the 150 used in the pilot. Audit the original labeled training archive, without borrowing from either holdout. If that pool falls short, reduce *all* four runs to the same feasible size rather than reducing only B and C. Verify that every class is actually represented in D before spending GPU time.
+
+Start with **A, B and D** to learn whether the older-style blend or new data alone is promising. Add C to test whether ProjectVerba is useful in the blend. For all comparisons, evaluate the unchanged EXP-014 checkpoint alongside the candidates. If a blend wins, scale that blend up and repeat on another seed. If the sorter-camera results are still weak, try a separate fine-tune from EXP-014 with new labeled camera *training* data, comparing camera-only against camera plus a small replay sample from the older sources. Keep the camera test untouched and check for regressions on the old benchmarks.
 
 ## Evidence and identities
 
