@@ -1,101 +1,75 @@
+import hashlib
 import json
 import random
 import sys
 import types
-from collections import Counter
 from pathlib import Path as RealPath
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from scripts import capture_classifier_frames, compare, profile, train_detector_kaggle
-from scripts.build_balanced_dataset import Record
+from scripts import capture_classifier_frames, compare, profile, run_exp020, train_detector_kaggle
 from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 
-try:  # scripts/run_exp020.py is a local-only workflow (gitignored), so CI does not have it.
-    from scripts import run_exp020
-except ImportError:
-    run_exp020 = None
 
-requires_exp020 = pytest.mark.skipif(run_exp020 is None, reason="scripts/run_exp020.py is local-only and not tracked")
-
-
-def make_record(source: str, source_id: str, folder: RealPath, image_bytes: bytes = b"image") -> Record:
+def make_exp020_sample(source, source_id, folder, split="train", image_bytes=None):
     image = folder / f"{source_id}.jpg"
     image.parent.mkdir(parents=True, exist_ok=True)
-    image.write_bytes(image_bytes)
+    payload = f"{source}:{split}:{source_id}".encode() if image_bytes is None else image_bytes
+    image.write_bytes(payload)
     labels = ("0 0.500000 0.500000 0.200000 0.200000",)
-    return Record(source, "train", source_id, image, labels)
+    digest = hashlib.sha256(payload).hexdigest()
+    return run_exp020.Sample(source, split, source_id, image, labels, digest, digest)
 
 
-@requires_exp020
+def exp020_fixture_config():
+    return run_exp020.yaml_dict(run_exp020.CONFIG) | {"train_images": 20}
+
+
 def test_exp020_selection_uses_seeded_source_quota_order(tmp_path):
-    records_by_source = {
-        "roboflow": [make_record("roboflow", str(i), tmp_path / "roboflow") for i in range(14)],
-        "taco": [make_record("taco", str(i), tmp_path / "taco") for i in range(4)],
-        "dmedhi": [make_record("dmedhi", "one", tmp_path / "dmedhi")],
-        "trashnet": [make_record("trashnet", "one", tmp_path / "trashnet")],
+    by_source = {
+        source: [make_exp020_sample(source, str(i), tmp_path / source) for i in range(n)]
+        for source, n in {"roboflow": 14, "taco": 4, "dmedhi": 1, "trashnet": 1}.items()
     }
-    records = [record for source_records in records_by_source.values() for record in source_records]
-    expected_rng = random.Random(2026)
-    expected_by_source = {source: list(items) for source, items in records_by_source.items()}
-    for items in expected_by_source.values():
-        expected_rng.shuffle(items)
-    expected = [
-        *expected_by_source["roboflow"],
-        *expected_by_source["taco"],
-        *expected_by_source["dmedhi"],
-        *expected_by_source["trashnet"],
-    ]
-    selected = run_exp020.choose_records(records, total=20)
-    assert selected == expected
-    assert Counter(record.source for record in selected) == {
-        "roboflow": 14,
-        "taco": 4,
-        "dmedhi": 1,
-        "trashnet": 1,
-    }
+    records = [record for items in by_source.values() for record in items]
+    expected_by_source = {source: list(items) for source, items in by_source.items()}
+    for source, items in expected_by_source.items():
+        random.Random(f"2026:{source}").shuffle(items)
+    expected = [record for items in expected_by_source.values() for record in items]
+    selected, stats = run_exp020.select(records, exp020_fixture_config(), {})
+    assert selected["train"] == expected
+    assert stats["selected_by_split_and_source"]["train"] == {"roboflow": 14, "taco": 4, "dmedhi": 1, "trashnet": 1}
 
 
-@requires_exp020
-def test_exp020_selection_fallback_warns_and_fills_remaining_slots(tmp_path, capsys):
-    records = [make_record("roboflow", str(i), tmp_path / "roboflow") for i in range(20)]
-    with pytest.warns(UserWarning, match="fallback activated"):
-        selected = run_exp020.choose_records(records, total=20)
-    assert len(selected) == 20
-    assert {record.source for record in selected} == {"roboflow"}
-    assert "fallback activated" in capsys.readouterr().err
+def test_exp020_rejects_shortage_without_backfilling_from_other_sources(tmp_path):
+    records = [make_exp020_sample("roboflow", str(i), tmp_path / "roboflow") for i in range(20)]
+    selected, stats = run_exp020.select(records, exp020_fixture_config(), {})
+    assert len(selected["train"]) == 14
+    assert stats["missing_train_by_source"] == {"taco": 4, "dmedhi": 1, "trashnet": 1}
+    with pytest.raises(ValueError, match="taco: 0 of 4 unique training images"):
+        run_exp020.checked_mix(stats)
 
 
-@requires_exp020
-def test_exp020_writer_preserves_eval_split_priority_and_output_files(tmp_path, capsys):
+def test_exp020_writer_preserves_eval_split_priority_and_existing_output(tmp_path):
+    occupied = tmp_path / "occupied"
+    occupied.mkdir()
+    (occupied / "old.txt").write_text("old", encoding="utf-8")
+    val_record = make_exp020_sample("trashnet", "same", tmp_path / "val", "val", b"duplicate")
+    train_record = make_exp020_sample("roboflow", "same", tmp_path / "train", "train", b"duplicate")
+    test_record = make_exp020_sample("taco", "unique", tmp_path / "test", "test")
+    selected, stats = run_exp020.select([train_record, val_record, test_record], exp020_fixture_config(), {})
+    with pytest.raises(FileExistsError, match="Refusing to overwrite"):
+        run_exp020.write_dataset(selected, stats, occupied)
+    assert (occupied / "old.txt").read_text(encoding="utf-8") == "old"
     output = tmp_path / "dataset"
-    output.mkdir()
-    (output / "old.txt").write_text("old", encoding="utf-8")
-    val_record = make_record("trashnet", "same", tmp_path / "val", b"duplicate")
-    train_record = make_record("roboflow", "same", tmp_path / "train", b"duplicate")
-    test_record = make_record("taco", "unique", tmp_path / "test", b"unique")
-    with pytest.raises(FileExistsError, match="Use --force"):
-        run_exp020.write_dataset({"train": [train_record]}, output, force=False)
-    source_counts = run_exp020.write_dataset(
-        {"train": [train_record], "val": [val_record], "test": [test_record]}, output, force=True
-    )
+    run_exp020.write_dataset(selected, stats, output)
     manifest = [json.loads(line) for line in (output / "manifest.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert [item["split"] for item in manifest] == ["val", "test"]
-    assert manifest[0]["source"] == "trashnet"
-    assert not (output / "old.txt").exists()
-    assert source_counts == {"train": Counter(), "val": Counter({"trashnet": 1}), "test": Counter({"taco": 1})}
-    assert json.loads((output / "source_summary.json").read_text(encoding="utf-8")) == {
-        "train": {},
-        "val": {"trashnet": 1},
-        "test": {"taco": 1},
+    assert [(item["split"], item["source"]) for item in manifest] == [("val", "trashnet"), ("test", "taco")]
+    assert json.loads((output / "audit.json").read_text(encoding="utf-8"))["exact_duplicates_excluded"] == {
+        "roboflow/train": 1
     }
-    assert (output / "dataset.yaml").read_text(encoding="utf-8") == (
-        "train: images/train\nval: images/val\ntest: images/test\n"
-        "nc: 5\nnames: ['glass', 'metal', 'paper', 'plastic', 'trash']\n"
-    )
-    assert "requested 1, dropped 1 duplicates" in capsys.readouterr().out
+    assert run_exp020.yaml_dict(output / "dataset.yaml") == run_exp020.dataset_contents(include_test=True)
 
 
 def test_profile_model_returns_existing_latency_metric_keys(monkeypatch, tmp_path):
@@ -153,34 +127,58 @@ def test_profile_model_returns_existing_latency_metric_keys(monkeypatch, tmp_pat
     }
 
 
-@requires_exp020
-def test_exp020_training_keeps_model_settings_and_export_arguments(monkeypatch, tmp_path, capsys):
-    calls = {}
+def test_exp020_training_keeps_model_settings_and_uses_training_only_for_calibration(monkeypatch, tmp_path):
+    calls = {"models": [], "exports": []}
 
     class FakeModel:
         def __init__(self, model_name):
-            calls["model_name"] = model_name
+            self.name = model_name
+            calls["models"].append(model_name)
 
         def train(self, **kwargs):
             calls["train"] = kwargs
+            best = RealPath(kwargs["project"]) / kwargs["name"] / "weights" / "best.pt"
+            best.parent.mkdir()
+            best.write_bytes(b"checkpoint")
+            self.trainer = SimpleNamespace(best=best)
 
         def val(self, **kwargs):
             calls["val"] = kwargs
-            return SimpleNamespace(box=SimpleNamespace(map50=0.75, map=0.5))
+            return SimpleNamespace(box=SimpleNamespace(map50=0.75, map=0.5, mp=0.8, mr=0.7))
 
         def export(self, **kwargs):
-            calls.setdefault("exports", []).append(kwargs)
+            calls["exports"].append(kwargs)
+            result = RealPath(self.name).with_suffix(f".{kwargs['format']}")
+            result.write_bytes(b"export")
+            return result
 
     torch = types.ModuleType("torch")
     torch.cuda = SimpleNamespace(is_available=lambda: True)
+    torch.__version__ = "fixture"
     ultralytics = types.ModuleType("ultralytics")
     ultralytics.YOLO = FakeModel
+    ultralytics.__version__ = "fixture"
+    utils = types.ModuleType("ultralytics.utils")
+    utils.torch_utils = SimpleNamespace()
     monkeypatch.setitem(sys.modules, "torch", torch)
     monkeypatch.setitem(sys.modules, "ultralytics", ultralytics)
-    args = SimpleNamespace(device="auto", epochs=8, batch=6, imgsz=384)
-    data_yaml = tmp_path / "dataset.yaml"
-    run_exp020.train(args, data_yaml)
-    assert calls["model_name"] == "yolo11n.pt"
+    monkeypatch.setitem(sys.modules, "ultralytics.utils", utils)
+    config = exp020_fixture_config() | {"epochs": 8, "batch_size": 6, "imgsz": 384}
+    args = SimpleNamespace(
+        device=None,
+        smoke=False,
+        weights=None,
+        export=["onnx", "tflite"],
+        eval_test=False,
+        workers=2,
+        runs_dir=tmp_path / "runs",
+    )
+    dataset = tmp_path / "dataset"
+    output = args.runs_dir / "exp020"
+    run_exp020.train(args, config, dataset, run_exp020.dataset_contents(dataset), "fixture-digest")
+    best = output / "weights/best.pt"
+    data_yaml = output / "dataset-resolved.yaml"
+    assert calls["models"] == ["yolo11n.pt", str(best)]
     assert calls["train"]["data"] == str(data_yaml)
     assert calls["train"]["epochs"] == 8
     assert calls["train"]["batch"] == 6
@@ -188,12 +186,18 @@ def test_exp020_training_keeps_model_settings_and_export_arguments(monkeypatch, 
     assert calls["train"]["device"] == "0"
     assert calls["train"]["optimizer"] == "AdamW"
     assert calls["train"]["seed"] == 2026
-    assert calls["val"] == {"data": str(data_yaml), "split": "val"}
+    assert calls["val"]["data"] == str(data_yaml) and calls["val"]["split"] == "val"
+    calibration = output / "dataset-calibration.yaml"
     assert calls["exports"] == [
-        {"format": "onnx", "imgsz": 384},
-        {"format": "tflite", "int8": True, "imgsz": 384, "data": str(data_yaml)},
+        {"format": "onnx", "imgsz": 384, "device": "cpu", "simplify": False},
+        {"format": "tflite", "imgsz": 384, "device": "cpu", "int8": True, "data": str(calibration), "split": "train"},
     ]
-    assert "EXP020 val mAP50: 0.7500" in capsys.readouterr().out
+    inputs = run_exp020.yaml_dict(calibration)
+    assert inputs["path"] == str(dataset) and inputs["train"] == inputs["val"] == "images/train"
+    metrics = json.loads((output / "exp020-results.json").read_text(encoding="utf-8"))
+    assert metrics["status"] == "complete" and metrics["validation"]["map50"] == 0.75
+    assert metrics["best_sha256"] == run_exp020.digest(best)
+    assert metrics["dataset_manifest_sha256"] == "fixture-digest"
 
 
 def test_compare_tables_keep_f1_order_and_metric_formatting(tmp_path):
