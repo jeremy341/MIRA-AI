@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getDictionary } from '$i18n';
   import { getPackageCopy } from '$i18n/package';
+  import Canvas from '$lib/components/Canvas.svelte';
   import Seo from '$lib/components/Seo.svelte';
   import Commands from '$lib/components/package/Commands.svelte';
   import Install from '$lib/components/package/Install.svelte';
@@ -10,7 +11,6 @@
   import PackageHeader from '$lib/components/package/PackageHeader.svelte';
   import Quickstart from '$lib/components/package/Quickstart.svelte';
   import Requirements from '$lib/components/package/Requirements.svelte';
-  import ResearchShell from '$lib/components/research/ResearchShell.svelte';
   import Status from '$lib/components/package/Status.svelte';
 
   /**
@@ -18,6 +18,9 @@
    * how a detection is judged, the command reference, the models, requirements, an honest status and the
    * download figure. Words are in src/i18n/package; commands, flags, files and scores are in
    * lib/components/package/package-data.ts.
+   *
+   * One reading column under the hero, with a single row of section links instead of a side pane. The links
+   * scroll sideways when needed, keeping the anchor offset consistent across screen widths.
    */
   let { data } = $props();
 
@@ -34,7 +37,25 @@
 
 <PackageHeader {lang} {dict} {t} />
 
-<ResearchShell {lang} {sections} label={meta.title}>
+<nav aria-label={meta.title} class="sticky top-0 z-30 border-b border-rule bg-app/95 backdrop-blur-sm">
+  <Canvas class="py-2.5">
+    <ul class="flex gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:thin]">
+      {#each sections as section, i (section.id)}
+        <li>
+          <a
+            href="#{section.id}"
+            class="inline-flex min-h-9 items-center gap-2 rounded-full border border-rule bg-surface px-3.5 text-[0.8125rem] text-ink-soft transition-colors hover:border-rule-strong hover:text-ink"
+          >
+            <span class="font-mono text-[0.6875rem] text-ink-faint">{i + 1}</span>
+            {section.label}
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </Canvas>
+</nav>
+
+<div class="package-page mx-auto w-full max-w-[60rem]">
   <Quickstart {lang} {dict} {t} />
   <Install {dict} {t} />
   <Judged {lang} {dict} {t} />
@@ -43,4 +64,11 @@
   <Requirements {lang} {t} />
   <Status {lang} {t} />
   <Links {lang} {dict} {t} />
-</ResearchShell>
+</div>
+
+<style>
+  /* Anchors land below the sticky link row, not under it. */
+  .package-page :global(section[id]) {
+    scroll-margin-top: 5rem;
+  }
+</style>

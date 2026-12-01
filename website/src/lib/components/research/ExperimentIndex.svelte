@@ -40,7 +40,7 @@
 <script lang="ts">
   import { fmt } from '$i18n/format';
   import ScrollRegion from './ScrollRegion.svelte';
-  import { NUM_LEFT, TABLE, TBODY, TD, TD_LAST, TH, THEAD } from './table-styles';
+  import { NUM_LEFT, TABLE, TBODY, TD, TH, THEAD } from './table-styles';
 
   const FILTERS: readonly Filter[] = ['all', 'A', 'B'];
 
@@ -84,14 +84,13 @@
   <p class="mt-1 text-[0.8125rem] text-muted-foreground sm:hidden">{labels.scrollHint}</p>
 
   <ScrollRegion label={labels.tableLabel} class="mt-3">
-    <table class="{TABLE} min-w-[46rem]">
+    <table class="{TABLE} min-w-[38rem]">
       <caption class="sr-only">{labels.tableCaption}</caption>
       <thead class={THEAD}>
         <tr>
           <th scope="col" class={TH}>{labels.columns.run}</th>
-          <th scope="col" class="{TH} w-[30%]">{labels.columns.what}</th>
+          <th scope="col" class="{TH} w-[46%]">{labels.columns.what}</th>
           <th scope="col" class={TH}>{labels.columns.score}</th>
-          <th scope="col" class="{TH} w-[34%]">{labels.columns.note}</th>
         </tr>
       </thead>
       <tbody class={TBODY}>
@@ -105,7 +104,24 @@
             </th>
             <td class={TD}>
               <span class="block font-medium text-ink">{r.title}</span>
-              <span class="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground">{r.setup}</span>
+              <span class="mt-0.5 block break-words text-[0.8125rem] leading-snug text-muted-foreground">{r.setup}</span>
+              <details class="group mt-1.5">
+                <summary
+                  class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-[0.8125rem] font-medium text-brand-ink hover:underline"
+                >
+                  <span aria-hidden="true" class="transition-transform group-open:rotate-90">›</span>
+                  {labels.columns.note}
+                </summary>
+                <div class="mt-1.5 max-w-[60ch] border-l-2 border-rule pl-3 text-[0.8125rem] leading-relaxed text-ink-soft">
+                  <p class="mt-1.5">{r.note}</p>
+                  {#each r.caveats as c (c)}
+                    <p class="mt-1.5">
+                      <span class="font-medium text-ink">{labels.caveatLabel}:</span>
+                      {c}
+                    </p>
+                  {/each}
+                </div>
+              </details>
             </td>
             <td class={NUM_LEFT}>
               {#if r.score}
@@ -121,15 +137,6 @@
               <span class="mt-1 block font-sans text-[0.75rem] leading-snug whitespace-normal text-muted-foreground"
                 >{r.scoredOn}</span
               >
-            </td>
-            <td class={TD_LAST}>
-              <span class="block">{r.note}</span>
-              {#each r.caveats as c (c)}
-                <span class="mt-1.5 block text-[0.8125rem] leading-snug text-muted-foreground">
-                  <span class="font-medium text-ink-soft">{labels.caveatLabel}:</span>
-                  {c}
-                </span>
-              {/each}
             </td>
           </tr>
         {/each}
