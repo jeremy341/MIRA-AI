@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from .exceptions import DatasetError, MiraError
 from .pipeline.validators import IMAGE_EXTENSIONS
@@ -463,8 +464,8 @@ def _yolo_box_normalized(box: tuple[float, float, float, float]) -> tuple[float,
 
 
 def _box_iou(first: tuple[float, ...], second: tuple[float, ...]) -> float:
-    first_array = np.asarray(first, dtype=np.float64)
-    second_array = np.asarray(second, dtype=np.float64)
+    first_array: NDArray[np.float64] = np.asarray(first, dtype=np.float64)
+    second_array: NDArray[np.float64] = np.asarray(second, dtype=np.float64)
     intersection_min = np.maximum(first_array[:2], second_array[:2])
     intersection_max = np.minimum(first_array[2:], second_array[2:])
     intersection = np.prod(np.maximum(0.0, intersection_max - intersection_min))
@@ -479,8 +480,8 @@ def _average_precision(true_positive_flags: list[int], false_positive_flags: lis
         return 0.0
     if not true_positive_flags:
         return 0.0
-    cumulative_true = np.cumsum(np.asarray(true_positive_flags, dtype=np.float64))
-    cumulative_false = np.cumsum(np.asarray(false_positive_flags, dtype=np.float64))
+    cumulative_true: NDArray[np.float64] = np.cumsum(np.asarray(true_positive_flags, dtype=np.float64))
+    cumulative_false: NDArray[np.float64] = np.cumsum(np.asarray(false_positive_flags, dtype=np.float64))
     recalls = cumulative_true / total_truths
     precisions = cumulative_true / np.maximum(cumulative_true + cumulative_false, 1e-12)
     return float(
