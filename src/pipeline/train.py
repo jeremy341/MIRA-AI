@@ -85,7 +85,7 @@ class TrainingPipeline:
         config = _prepare_training_config(config)
         result = self.train("detection", config)
 
-        results_dir = Path(config.project) / config.name
+        results_dir = Path(result.best_path).parent.parent
         logger.info(f"Experiment saved to {results_dir}")
         return result
 

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from src.config import ROOT_DIR
+from src.exceptions import ConfigError
 from src.pipeline.registry import register_command
 
 
@@ -21,7 +22,7 @@ def _add_train_args(parser):
         "--model",
         type=str,
         default=None,
-        help="Base model name or path (default: yolo11n.pt).",
+        help="Base model name or path (for a custom detection dataset, defaults to yolo11n.pt).",
     )
     parser.add_argument(
         "--dataset", type=str, default=None, help="Path to dataset YAML (default: auto-detect from registry)."
@@ -84,7 +85,7 @@ def _configure_training_from_hardware(args, config):
             config.batch_size = 8
         print("  CPU only - device=cpu, batch_size=8")
 
-    if args.model is None:
+    if args.model is None and not args.config and not config.dataset:
         from src.pipeline.models import ModelRegistry
 
         model_registry = ModelRegistry()
@@ -95,7 +96,7 @@ def _configure_training_from_hardware(args, config):
             config.model = pytorch_models[-1]["name"]
             print(f"  Base model: {config.model}")
 
-    if args.dataset is None:
+    if not config.dataset:
         from src.pipeline.dataset import DatasetRegistry
 
         dataset_registry = DatasetRegistry()
@@ -124,12 +125,14 @@ def _resolve_detection_dataset(config):
 
 @register_command("train", "Train a YOLO detection or classification model", add_args=_add_train_args)
 def cmd_train(args):
-    from src.pipeline.strategies import TrainConfig
+    from src.pipeline.strategies import GENERIC_DETECTION_MODEL, TrainConfig
     from src.pipeline.train import TrainingPipeline
 
     if args.config:
         try:
-            config = TrainConfig.from_yaml(args.config)
+            config = TrainConfig.from_yaml(
+                args.config, custom_detection_dataset=bool(args.dataset) if args.task == "detection" else None
+            )
         except FileNotFoundError:
             print(f"Error: Config file not found: {args.config}")
             sys.exit(1)
@@ -137,6 +140,9 @@ def cmd_train(args):
         config = TrainConfig()
 
     _apply_train_argument_overrides(args, config)
+
+    if args.task == "detection" and args.dataset and args.model is None and not args.config:
+        config.model = GENERIC_DETECTION_MODEL
 
     if args.auto:
         _configure_training_from_hardware(args, config)
@@ -148,13 +154,25 @@ def cmd_train(args):
             print(f"  - {e}")
         sys.exit(2)
 
-    if args.task == "detection" and not config.dataset:
-        _resolve_detection_dataset(config)
+    class_names = None
+    if args.task == "detection":
+        from src.pipeline.training_data import load_detection_training_classes
+
+        if not config.dataset:
+            _resolve_detection_dataset(config)
+        config.dataset = str(Path(config.dataset).expanduser().resolve())
+        if "data" in config.extra or (
+            isinstance(config.extra.get("augmentation"), dict) and "data" in config.extra["augmentation"]
+        ):
+            raise ConfigError("Use dataset or --dataset to choose training data, not an extra data override.")
+        class_names = load_detection_training_classes(config.dataset)
 
     if args.dry_run:
         print("Configuration is valid. Dry run - no training started.")
         print(f"  model: {config.model}")
         print(f"  dataset: {config.dataset}")
+        if class_names is not None:
+            print("  classes: " + ", ".join(class_names))
         print(f"  epochs: {config.epochs}")
         print(f"  batch_size: {config.batch_size}")
         print(f"  imgsz: {config.imgsz}")
@@ -174,6 +192,8 @@ def cmd_train(args):
     print(f"\nTraining complete: {result.name}")
     print(f"  Best model: {result.best_path}")
     print(f"  Duration:   {result.duration_seconds:.1f}s")
+    if result.model_metadata_path:
+        print(f"  Model metadata: {result.model_metadata_path}")
     if result.metrics:
         print(f"  Metrics:    {result.metrics}")
     if result.exported:

@@ -49,6 +49,10 @@ Adjust the image limit to cover your split; the CLI defaults to 100. Provide a l
 
 The current source uses the same Ultralytics detector for first-party benchmarks and the live/still workflows, without tracking in the benchmark. Custom adapters can use different inference code; reports identify the backend. Do not compare a new run directly with historical results from a different benchmark or backend.
 
+## Train on your own data
+
+From the current source, see [custom detection training and the vision workbench roadmap](docs/VISION_WORKBENCH.md) for the dataset format and CLI workflow.
+
 ## Code and further reading
 
 - [Project website and research notes](https://mira-vision.vercel.app/)
