@@ -296,7 +296,7 @@ def test_resolve_safe_path_blocks_traversal():
 
         # Valid path stays inside base
         resolved = resolve_safe_path("sub/file.txt", base_dir=base)
-        assert resolved == subdir / "file.txt"
+        assert resolved == (subdir / "file.txt").resolve()
 
         # Traversal blocked
         with pytest.raises(ConfigError, match="Path traversal"):
