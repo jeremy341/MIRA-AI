@@ -81,3 +81,16 @@ Start with **A, B and D** to learn whether the older-style blend or new data alo
 | EXP-020 pilot runtime dataset manifest | `96e8fe9f54dd5734ee8e4c3c19bf1e40eeaeac50930064cee0972a05139683f6` |
 | Field replay manifest | `bc4c03d177209203708d008a5096b9ed2fda7f259458c21d94fe1cb11328b7db` |
 | Outdoor v1 manifest | `a2a3d0d53a1c8745911d93a0c226b8cced206bfa71732082b2cc4ddfae25a9b3` |
+
+## Follow-up: EXP-021 pilot results
+
+All four pilots completed 120 epochs at 640 px, using the same YOLO11n starting checkpoint, seed 2026, and 1,200 training images each. The 2,191-image mixed validation set and separate 605-image upstream Roboflow test set were identical across runs; the holdout manifest SHA-256 was `8ee302936408a60706232dbd3c885be12755608acf66c79a661f4a60bdb5f482`. These splits contain no sorter-camera data.
+
+| Run | Training mix | Validation mAP50 | Validation mAP50–95 | Test mAP50 | Test mAP50–95 | Test recall |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| EXP-021.00 | Mixed control: original v14 + ProjectVerba + TACO + dmedhi + TrashNet | 43.55% | 28.55% | 53.29% | 34.27% | 52.61% |
+| EXP-021.01 | EXP-014-inspired: original v14 + TACO + TrashNet | 24.79% | 15.99% | 24.47% | 14.41% | 31.41% |
+| EXP-021.02 | ProjectVerba + the same TACO and TrashNet examples as .01 | 32.56% | 18.20% | 44.38% | 25.54% | 46.11% |
+| EXP-021.03 | ProjectVerba only | 33.14% | 18.86% | 51.56% | 32.19% | 51.46% |
+
+The mixed control led both holdouts; the ProjectVerba-only model was close on the Roboflow test. That test is not a substitute for the actual sorter. Keep EXP-014 as the deployment baseline until EXP-014, EXP-021.00, and EXP-021.03 are compared on the same held-out sorter footage, including empty-tray segments. Report both missed items and false triggers.
