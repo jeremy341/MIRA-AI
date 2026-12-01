@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.dashboard.backend.camera_service import BYTE_TRACK_CONFIG_PATH, CameraService
-from src.dashboard.backend.models import CameraConfig, ModelConfig, SystemStatus
+from mira.dashboard.backend.camera_service import BYTE_TRACK_CONFIG_PATH, CameraService
+from mira.dashboard.backend.models import CameraConfig, ModelConfig, SystemStatus
 
 
 def test_initializes_runtime_state():
@@ -167,7 +167,7 @@ async def test_status_callback_failure_does_not_change_camera_initialization_res
 
     service.on_status_change = broken_callback
 
-    with patch("src.dashboard.backend.camera_service.USBCamera", return_value=camera):
+    with patch("mira.dashboard.backend.camera_service.USBCamera", return_value=camera):
         result = await service.initialize_camera(CameraConfig())
 
     assert result is True
@@ -187,7 +187,7 @@ async def test_status_callback_is_scheduled_without_waiting_for_completion():
 
     service.on_status_change = slow_callback
 
-    with patch("src.dashboard.backend.camera_service.USBCamera", return_value=camera):
+    with patch("mira.dashboard.backend.camera_service.USBCamera", return_value=camera):
         result = await asyncio.wait_for(service.initialize_camera(CameraConfig()), timeout=0.5)
 
     assert result is True
@@ -199,7 +199,7 @@ async def test_status_callback_is_scheduled_without_waiting_for_completion():
 async def test_failed_camera_initialization_releases_the_capture():
     service = CameraService()
 
-    with patch("src.dashboard.backend.camera_service.USBCamera", side_effect=RuntimeError("camera unavailable")):
+    with patch("mira.dashboard.backend.camera_service.USBCamera", side_effect=RuntimeError("camera unavailable")):
         result = await service.initialize_camera(CameraConfig())
 
     assert result is False
@@ -238,7 +238,7 @@ async def test_stop_waits_for_streaming_read_before_releasing_camera():
 @pytest.mark.asyncio
 async def test_stop_is_bounded_when_camera_read_does_not_return(caplog):
     # `get_logger` turns propagation off, so caplog's root handler only sees this logger when attached directly.
-    service_logger = logging.getLogger("src.dashboard.backend.camera_service")
+    service_logger = logging.getLogger("mira.dashboard.backend.camera_service")
     service_logger.addHandler(caplog.handler)
     try:
         await _stop_is_bounded_body(caplog)

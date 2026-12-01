@@ -19,8 +19,8 @@ the website.
 ## 2. Repository layout
 
 ```
-src/dashboard/backend/          existing FastAPI app (main.py, camera_service.py, ...)
-src/dashboard/backend/v1/       NEW. Everything below is v1 of the API
+mira/dashboard/backend/          existing FastAPI app (main.py, camera_service.py, ...)
+mira/dashboard/backend/v1/       NEW. Everything below is v1 of the API
   __init__.py                   api_router: includes every router under /api/v1
   state.py                      process-wide singletons: get_db(), get_jobs(), get_events()
   storage.py                    SQLite (stdlib sqlite3) + migration runner
@@ -28,14 +28,14 @@ src/dashboard/backend/v1/       NEW. Everything below is v1 of the API
   jobs.py                       JobManager: background jobs with progress and cancel
   events.py                     EventBus: in-process pub/sub used by the events WebSocket
   routers/<area>.py             one router module per area (stubs exist; owners fill them)
-src/dashboard/ui/               NEW. Svelte 5 + Vite source (owned by UI agents)
-src/dashboard/frontend/dist/    NEW. Build output of src/dashboard/ui (gitignored, built in CI)
+mira/dashboard/ui/               NEW. Svelte 5 + Vite source (owned by UI agents)
+mira/dashboard/frontend/dist/    NEW. Build output of mira/dashboard/ui (gitignored, built in CI)
 docs/dashboard-v2/              this contract, Orchard tokens reference
 tests/dashboard_v2/             tests for the new code (one file per area)
 ```
 
 The existing flat routes (`/api/status`, `/api/stream/start`, `/ws/video`, ...) stay working for
-now. New work goes under `/api/v1` and `/ws/v1`. The old UI files in `src/dashboard/frontend/`
+now. New work goes under `/api/v1` and `/ws/v1`. The old UI files in `mira/dashboard/frontend/`
 (`dashboard.html/css/js`) stay until the coordinator swaps in the new UI.
 
 ## 3. Conventions (all agents)
@@ -45,8 +45,8 @@ now. New work goes under `/api/v1` and `/ws/v1`. The old UI files in `src/dashbo
   numpy, opencv, psutil, ultralytics (all already required). PDF is **not** generated server-side:
   the report is an HTML page with print CSS.
 - Quality gate (CI runs exactly this; all must pass before you report done):
-  `ruff check src/ tests/`, `ruff format --check src/ tests/` (ruff **0.12.1**, line length 120),
-  `pytest tests/ -q`. Mypy skips `src/dashboard/`, but keep types clean anyway.
+  `ruff check mira/ tests/`, `ruff format --check mira/ tests/` (ruff **0.12.1**, line length 120),
+  `pytest tests/ -q`. Mypy skips `mira/dashboard/`, but keep types clean anyway.
   A ruff 0.12.1 binary is at `C:\Users\jerem\AppData\Local\Temp\ruffenv\Scripts\ruff.exe`;
   Python 3.11 with all deps is `C:\Users\jerem\AppData\Local\Programs\Python\Python311\python.exe`
   (the default `python` is 3.9 and will not work). If those paths are gone, `pip install ruff==0.12.1`
@@ -57,7 +57,7 @@ now. New work goes under `/api/v1` and `/ws/v1`. The old UI files in `src/dashbo
   payloads and REAL epoch seconds in SQLite columns named `ts`, `started_at_ts`, and so on.
 - Errors: `HTTPException` with a human-readable `detail` string. 404 unknown id, 409 wrong state,
   413 too large, 415 wrong type, 422 invalid input.
-- Class names are exactly `glass`, `metal`, `paper`, `plastic`, `trash` (`src.config.CLASS_NAMES`).
+- Class names are exactly `glass`, `metal`, `paper`, `plastic`, `trash` (`mira.config.CLASS_NAMES`).
 - Local-first and private: the server binds to 127.0.0.1, never phones home, stores data only in
   the SQLite file (`MIRA_DASHBOARD_DB`, default `~/.mira/dashboard.db`).
 - Commit on your branch with clear messages, in small steps. Leave the worktree clean.
@@ -74,8 +74,8 @@ now. New work goes under `/api/v1` and `/ws/v1`. The old UI files in `src/dashbo
 | **compare + benchmark** | B3 | `v1/routers/compare.py`, `v1/routers/benchmark.py`, `migrations/0030_compare_benchmark.sql`, `tests/dashboard_v2/test_compare.py`, `test_benchmark.py` |
 | **batch** | B4 | `v1/routers/batch.py`, `v1/routers/jobs.py`, `v1/batch_runner.py`, `migrations/0040_batch.sql` (only if needed), `tests/dashboard_v2/test_batch.py`, `test_jobs.py` |
 | **hardware + arm + events** | B5 | `v1/routers/hardware.py`, `v1/routers/arm.py`, `v1/routers/events.py`, `v1/hardware_sampler.py`, `v1/arm.py`, `migrations/0050_hardware_arm.sql`, `tests/dashboard_v2/test_hardware.py`, `test_arm.py`, `test_events.py` |
-| **UI shell** | U1 | `src/dashboard/ui/` (everything) until U2 starts |
-| **UI pages** | U2 | `src/dashboard/ui/src/pages/{Sessions,Models,Analytics}/` |
+| **UI shell** | U1 | `mira/dashboard/ui/` (everything) until U2 starts |
+| **UI pages** | U2 | `mira/dashboard/ui/src/pages/{Sessions,Models,Analytics}/` |
 
 Shared-file rule: a backend agent that must register its router **adds one `include_router` line
 for its own router in `v1/__init__.py`** (stubs are already included, so normally no edit is
@@ -146,9 +146,9 @@ Indexes exist on `detections(session_id, ts)`, `metrics(session_id, ts)`, `hardw
 - Also in this area: split `camera_service.py` into smaller modules (input source, inference
   worker, tracker) **without changing behaviour**; existing tests must keep passing. Add the
   recorder that attaches to the existing detection and metrics callbacks. Verify that
-  `src/dashboard/backend` is included in a built wheel (`python -m build --wheel`, inspect the zip;
+  `mira/dashboard/backend` is included in a built wheel (`python -m build --wheel`, inspect the zip;
   the package dirs have no `__init__.py`, so `packages.find` may skip them): fix the packaging if
-  it does not, and make `[tool.setuptools.package-data]` include `src/dashboard/frontend/dist/**`.
+  it does not, and make `[tool.setuptools.package-data]` include `mira/dashboard/frontend/dist/**`.
 
 ### Export (B2)
 - `GET /sessions/{id}/export.csv` -> `text/csv`, header
@@ -176,7 +176,7 @@ Indexes exist on `detections(session_id, ts)`, `metrics(session_id, ts)`, `hardw
 ### Benchmark (B3)
 - `POST /benchmark/runs` body `{models: [name,...], dataset?: str (path to a YOLO dataset.yaml or
   folder; default: the project default), split: "train"|"val"|"test" (required), confidence: 0.25, max_images?: int}` -> `202
-  {run_id, job_id}`. Runs `src.pipeline.benchmark.ModelBenchmark` in a job with progress.
+  {run_id, job_id}`. Runs `mira.pipeline.benchmark.ModelBenchmark` in a job with progress.
 - `GET /benchmark/runs?limit=20` -> list. `GET /benchmark/runs/{id}` -> `{id, status, config,
   results: [{model, map50, map50_95, precision, recall, f1, avg_latency_ms, fps, per_class: {...},
   errors}] | null, job_id}` (use whatever `BenchmarkResult` provides; document the exact fields).
@@ -226,13 +226,13 @@ Indexes exist on `detections(session_id, ts)`, `metrics(session_id, ts)`, `hardw
 
 ## 8. UI
 
-- Location `src/dashboard/ui/`: Svelte 5 (runes) + Vite + TypeScript, **pnpm** (use
+- Location `mira/dashboard/ui/`: Svelte 5 (runes) + Vite + TypeScript, **pnpm** (use
   `corepack pnpm ...`), no Tailwind needed (plain CSS with the Orchard tokens). Build output goes
-  to `src/dashboard/frontend/dist/`, served by FastAPI at `/` (coordinator wires this up).
+  to `mira/dashboard/frontend/dist/`, served by FastAPI at `/` (coordinator wires this up).
 - Look: **light theme only**, Orchard tokens from `docs/dashboard-v2/orchard-tokens.css`
   (`--app #f5f5f5`, `--surface #fefefe`, `--accent #5173c5`, radii 10/14/18/22 px, Plus Jakarta
   Sans, Space Mono for numbers/labels, class colours `--class-*`). Copy the tokens into
-  `src/dashboard/ui/src/styles/tokens.css`; do not import from `website/`. Do not copy Orchard
+  `mira/dashboard/ui/src/styles/tokens.css`; do not import from `website/`. Do not copy Orchard
   source or assets (AGPL); the look is MIRA's own, as on the website.
 - Layout: left sidebar (Detect, Sessions, Models, Analytics, Settings, with small status dots), a
   compact top status bar (model, connection, stream state, current session), content area.
@@ -241,7 +241,7 @@ Indexes exist on `detections(session_id, ts)`, `metrics(session_id, ts)`, `hardw
   Route table for the old API: `/api/status`, `/api/models`, `/api/camera/initialize`,
   `/api/model/load`, `/api/stream/start|stop`, `/api/detect/image`, `/api/statistics`,
   `/api/metrics/history`, `/api/detections/recent`.
-- All API calls go through one typed client (`src/lib/api.ts`) so a mock layer (`VITE_MOCK=1`) can
+- All API calls go through one typed client (`mira/lib/api.ts`) so a mock layer (`VITE_MOCK=1`) can
   replace the server during UI work. Mock fixtures follow section 7 exactly.
 - Pages: **Detect** (camera or image, live preview with boxes, start/stop session, session name),
   **Sessions** (list, detail, replay scrubber, export buttons), **Models** (compare, benchmark),

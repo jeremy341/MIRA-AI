@@ -5,7 +5,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from src.pipeline.validators import validate_yolo_dataset, dataset_summary
+from mira.pipeline.validators import validate_yolo_dataset, dataset_summary
 
 
 def _make_yolo_dataset(tmp_path: Path, train_labels: list[str], val_labels: list[str] | None = None):
@@ -130,7 +130,7 @@ def test_dataset_summary():
 
 
 def test_validation_reports_split_errors_before_label_errors(tmp_path):
-    from src.pipeline.validators import validate_yolo_dataset
+    from mira.pipeline.validators import validate_yolo_dataset
 
     image_dir = tmp_path / "images" / "train"
     label_dir = tmp_path / "labels" / "train"

@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 
-import src.cli  # noqa: F401
+import mira.cli  # noqa: F401
 
 
 def _parse(add_args_func, cmd_args):
@@ -21,6 +21,10 @@ def _parse(add_args_func, cmd_args):
 
 
 EXPECTED_COMMANDS = {
+    "collect",
+    "check-data",
+    "finetune",
+    "evaluate",
     "train",
     "export",
     "eval-yolo",
@@ -30,6 +34,7 @@ EXPECTED_COMMANDS = {
     "datasets",
     "validate",
     "doctor",
+    "bench",
     "config",
     "models",
     "experiments",
@@ -41,7 +46,7 @@ EXPECTED_COMMANDS = {
 
 
 def test_all_commands_registered():
-    from src.pipeline.registry import get_commands
+    from mira.pipeline.registry import get_commands
 
     cmds = get_commands()
     found = set(cmds.keys())
@@ -54,9 +59,17 @@ def test_all_commands_registered():
 
 
 def test_command_registration_order_is_stable():
-    from src.pipeline.registry import get_commands
+    from mira.pipeline.registry import get_commands
 
     assert list(get_commands()) == [
+        "detect",
+        "pull",
+        "collect",
+        "check-data",
+        "finetune",
+        "evaluate",
+        "bench",
+        "sort",
         "train",
         "export",
         "eval-yolo",
@@ -79,8 +92,8 @@ def test_command_registration_order_is_stable():
 def test_main_dispatches_registered_command_and_preserves_error_exit(capsys, monkeypatch):
     from types import SimpleNamespace
 
-    import src.cli as cli
-    from src.exceptions import MiraError
+    import mira.cli as cli
+    from mira.exceptions import MiraError
 
     def fail(_args):
         raise MiraError("expected failure")
@@ -95,11 +108,11 @@ def test_main_dispatches_registered_command_and_preserves_error_exit(capsys, mon
         cli.main()
 
     assert exit_error.value.code == 1
-    assert "Error: expected failure" in capsys.readouterr().out
+    assert "Error: expected failure" in capsys.readouterr().err
 
 
 def test_commands_have_help_text():
-    from src.pipeline.registry import get_commands
+    from mira.pipeline.registry import get_commands
 
     for name, entry in get_commands().items():
         assert entry.help_text, f"Command '{name}' has empty help text"
@@ -109,7 +122,7 @@ def test_commands_have_help_text():
 
 
 def test_train_parsing():
-    from src.cli.train import _add_train_args
+    from mira.cli.train import _add_train_args
 
     args = _parse(_add_train_args, ["--epochs", "50", "--batch-size", "16", "--task", "classifier"])
     assert args.epochs == 50
@@ -121,7 +134,7 @@ def test_train_parsing():
 
 
 def test_export_parsing():
-    from src.cli.train import _add_export_args
+    from mira.cli.train import _add_export_args
 
     args = _parse(_add_export_args, ["--model", "test.pt", "--dry-run", "--formats", "onnx", "tflite_fp32"])
     assert args.model == "test.pt"
@@ -130,7 +143,7 @@ def test_export_parsing():
 
 
 def test_live_parsing_defaults():
-    from src.cli.inference import _add_live_args
+    from mira.cli.inference import _add_live_args
 
     args = _parse(_add_live_args, ["--model", "mira_exp014_int8.tflite", "--conf", "0.7", "--camera", "1"])
     assert args.model == "mira_exp014_int8.tflite"
@@ -141,7 +154,7 @@ def test_live_parsing_defaults():
 
 
 def test_merge_parsing():
-    from src.cli.data import _add_merge_args
+    from mira.cli.data import _add_merge_args
 
     args = _parse(_add_merge_args, ["--sources", "taco", "trashnet", "--output", "datasets/merged", "--dry-run"])
     assert args.sources == ["taco", "trashnet"]
@@ -150,7 +163,7 @@ def test_merge_parsing():
 
 
 def test_benchmark_parsing():
-    from src.cli.system import _add_benchmark_args
+    from mira.cli.system import _add_benchmark_args
 
     args = _parse(
         _add_benchmark_args,
@@ -176,7 +189,7 @@ def test_benchmark_parsing():
 
 
 def test_dashboard_parsing():
-    from src.cli.dashboard import _add_dashboard_args
+    from mira.cli.dashboard import _add_dashboard_args
 
     args = _parse(_add_dashboard_args, ["--host", "0.0.0.0", "--port", "9000"])
     assert args.host == "0.0.0.0"
@@ -188,7 +201,7 @@ def test_dashboard_parsing():
 
 
 def test_download_parsing():
-    from src.cli.inference import _add_download_args
+    from mira.cli.inference import _add_download_args
 
     args = _parse(_add_download_args, ["--list"])
     assert args.list_only is True
@@ -199,7 +212,7 @@ def test_download_parsing():
 
 
 def test_config_validate_flag():
-    from src.cli.system import _add_config_args
+    from mira.cli.system import _add_config_args
 
     args = _parse(_add_config_args, ["--validate"])
     assert args.validate is True
@@ -209,14 +222,14 @@ def test_config_validate_flag():
 
 
 def test_wizard_parsing():
-    from src.cli.wizard import _add_wizard_args
+    from mira.cli.wizard import _add_wizard_args
 
     args = _parse(_add_wizard_args, ["--auto-start"])
     assert args.auto_start is True
 
 
 def test_generate_kaggle_parsing():
-    from src.cli.generate import _add_generate_args
+    from mira.cli.generate import _add_generate_args
 
     parent = argparse.ArgumentParser()
     subs = parent.add_subparsers(dest="command")
@@ -229,7 +242,7 @@ def test_generate_kaggle_parsing():
 
 
 def test_merge_missing_required():
-    from src.cli.data import _add_merge_args
+    from mira.cli.data import _add_merge_args
 
     parent = argparse.ArgumentParser()
     subs = parent.add_subparsers(dest="command")
@@ -240,7 +253,7 @@ def test_merge_missing_required():
 
 
 def test_export_missing_model():
-    from src.cli.train import _add_export_args
+    from mira.cli.train import _add_export_args
 
     parent = argparse.ArgumentParser()
     subs = parent.add_subparsers(dest="command")
@@ -251,7 +264,7 @@ def test_export_missing_model():
 
 
 def test_benchmark_missing_models():
-    from src.cli.system import _add_benchmark_args
+    from mira.cli.system import _add_benchmark_args
 
     parent = argparse.ArgumentParser()
     subs = parent.add_subparsers(dest="command")
@@ -262,7 +275,7 @@ def test_benchmark_missing_models():
 
 
 def test_validate_missing_dataset():
-    from src.cli.data import _add_validate_args
+    from mira.cli.data import _add_validate_args
 
     parent = argparse.ArgumentParser()
     subs = parent.add_subparsers(dest="command")
@@ -273,8 +286,8 @@ def test_validate_missing_dataset():
 
 
 def test_resolve_safe_path_blocks_traversal():
-    from src.config import resolve_safe_path
-    from src.exceptions import ConfigError
+    from mira.config import resolve_safe_path
+    from mira.exceptions import ConfigError
 
     with tempfile.TemporaryDirectory() as tmpdir:
         base = pathlib.Path(tmpdir)
@@ -294,16 +307,16 @@ def test_resolve_safe_path_blocks_traversal():
 
 
 def test_trainconfig_yaml_not_found():
-    from src.pipeline.strategies import TrainConfig
-    from src.exceptions import ConfigError
+    from mira.pipeline.strategies import TrainConfig
+    from mira.exceptions import ConfigError
 
     with pytest.raises(ConfigError, match="Config file not found"):
         TrainConfig.from_yaml("nonexistent_abcdef_test.yaml")
 
 
 def test_trainconfig_invalid_yaml():
-    from src.pipeline.strategies import TrainConfig
-    from src.exceptions import ConfigError
+    from mira.pipeline.strategies import TrainConfig
+    from mira.exceptions import ConfigError
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
         f.write("broken: [ : yaml } invalid\n")
@@ -317,7 +330,7 @@ def test_trainconfig_invalid_yaml():
 
 
 def test_trainconfig_minimal_yaml_uses_defaults():
-    from src.pipeline.strategies import TrainConfig
+    from mira.pipeline.strategies import TrainConfig
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
         f.write("name: minimal_test\nmodel: custom.pt\nepochs: 5\n")
@@ -336,7 +349,7 @@ def test_trainconfig_minimal_yaml_uses_defaults():
 
 
 def test_mira_yaml_defaults_in_config_module():
-    from src.config import DEFAULT_CONF, DEFAULT_IMGSZ, DEFAULT_IOU, REJECT_THRESHOLD
+    from mira.config import DEFAULT_CONF, DEFAULT_IMGSZ, DEFAULT_IOU, REJECT_THRESHOLD
 
     assert DEFAULT_CONF == 0.5
     assert DEFAULT_IOU == 0.45
@@ -345,8 +358,8 @@ def test_mira_yaml_defaults_in_config_module():
 
 
 def test_trainconfig_defaults_from_project_config():
-    from src.pipeline.strategies import TrainConfig
-    from src.config import PROJECT_CONFIG
+    from mira.pipeline.strategies import TrainConfig
+    from mira.config import PROJECT_CONFIG
 
     training = PROJECT_CONFIG["training"]
     c = TrainConfig()
@@ -358,13 +371,13 @@ def test_trainconfig_defaults_from_project_config():
 
 
 def test_project_config_validate_returns_empty_for_valid():
-    from src.config import validate_config
+    from mira.config import validate_config
 
     assert validate_config() == []
 
 
 def test_project_config_validate_detects_errors():
-    from src.config import _validate_project_config
+    from mira.config import _validate_project_config
 
     errors = _validate_project_config({"classes": {}, "training": {}, "inference": {}})
     assert len(errors) > 0
@@ -381,7 +394,7 @@ def test_project_config_validate_detects_errors():
 
 
 def test_help_flag_per_command():
-    from src.pipeline.registry import get_commands
+    from mira.pipeline.registry import get_commands
 
     for name, entry in get_commands().items():
         parent = argparse.ArgumentParser()
@@ -409,7 +422,7 @@ def test_help_flag_per_command():
 
 
 def test_version_flag(capsys):
-    from src.version import __version__
+    from mira.version import __version__
 
     parent = argparse.ArgumentParser(prog="mira")
     parent.add_argument("--version", action="version", version=f"MIRA {__version__}")
@@ -421,7 +434,7 @@ def test_version_flag(capsys):
 
 
 def test_doctor_healthy(capsys):
-    from src.cli.system import cmd_doctor
+    from mira.cli.system import cmd_doctor
 
     cmd_doctor(argparse.Namespace())
     out = capsys.readouterr().out
@@ -430,7 +443,7 @@ def test_doctor_healthy(capsys):
 
 
 def test_config_validate_command(capsys):
-    from src.cli.system import cmd_config
+    from mira.cli.system import cmd_config
 
     cmd_config(argparse.Namespace(validate=True))
     out = capsys.readouterr().out
@@ -439,7 +452,7 @@ def test_config_validate_command(capsys):
 
 
 def test_models_command(capsys):
-    from src.cli.system import cmd_models
+    from mira.cli.system import cmd_models
 
     cmd_models(argparse.Namespace())
     out = capsys.readouterr().out
@@ -447,7 +460,7 @@ def test_models_command(capsys):
 
 
 def test_experiments_command(capsys):
-    from src.cli.system import cmd_experiments
+    from mira.cli.system import cmd_experiments
 
     cmd_experiments(argparse.Namespace())
     out = capsys.readouterr().out
@@ -455,7 +468,7 @@ def test_experiments_command(capsys):
 
 
 def test_datasets_command(capsys):
-    from src.cli.data import cmd_datasets
+    from mira.cli.data import cmd_datasets
 
     cmd_datasets(argparse.Namespace())
     out = capsys.readouterr().out
@@ -463,7 +476,7 @@ def test_datasets_command(capsys):
 
 
 def test_config_display_command(capsys):
-    from src.cli.system import cmd_config
+    from mira.cli.system import cmd_config
 
     cmd_config(argparse.Namespace(validate=False))
     out = capsys.readouterr().out
@@ -471,7 +484,7 @@ def test_config_display_command(capsys):
 
 
 def test_download_list_command(capsys):
-    from src.cli.inference import cmd_download
+    from mira.cli.inference import cmd_download
 
     cmd_download(argparse.Namespace(list_only=True, all=False, model_name=None))
     out = capsys.readouterr().out
@@ -480,7 +493,7 @@ def test_download_list_command(capsys):
 
 
 def test_train_name_validation():
-    from src.cli.train import _validate_name
+    from mira.cli.train import _validate_name
 
     assert _validate_name("exp_001") == "exp_001"
     assert _validate_name("test-run") == "test-run"

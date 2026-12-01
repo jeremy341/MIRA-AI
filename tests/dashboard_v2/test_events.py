@@ -7,9 +7,9 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend import main as dashboard_main
-from src.dashboard.backend.main import app
-from src.dashboard.backend.v1.state import get_events
+from mira.dashboard.backend import main as dashboard_main
+from mira.dashboard.backend.main import app
+from mira.dashboard.backend.v1.state import get_events
 
 
 @pytest.fixture(autouse=True)

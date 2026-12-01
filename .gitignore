@@ -39,6 +39,10 @@ models/detection/*.pt
 models/detection/*.tflite
 models/detection/*.onnx
 !models/detection/*.yaml
+# Bundled package models are source assets and must remain tracked.
+!mira/assets/models/
+!mira/assets/models/detection/
+!mira/assets/models/detection/*.onnx
 *.npy
 
 # --- YOLO weights and large model files in results ---
@@ -76,5 +80,5 @@ scripts/run_exp020.py
 # --- CLAUDE AI context (private) ---
 CLAUDE/
 memory.md
-src/dashboard/frontend/dist/
-src/dashboard/ui/node_modules/
+mira/dashboard/frontend/dist/
+mira/dashboard/ui/node_modules/

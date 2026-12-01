@@ -7,8 +7,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from src.exceptions import CameraError
-from src.hardware import (
+from mira.exceptions import CameraError
+from mira.hardware import (
     AbstractCamera,
     USBCamera,
     IPCamera,
@@ -57,7 +57,7 @@ def test_frame_buffer_stop():
 
 
 def test_usbcamera_init_success():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         mock_instance.read.return_value = (True, object())
@@ -69,7 +69,7 @@ def test_usbcamera_init_success():
 
 
 def test_usbcamera_init_failure():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = False
         mock_cap.return_value = mock_instance
@@ -78,7 +78,7 @@ def test_usbcamera_init_failure():
 
 
 def test_usbcamera_is_alive():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         mock_instance.read.return_value = (True, object())
@@ -90,7 +90,7 @@ def test_usbcamera_is_alive():
 
 
 def test_usbcamera_release_idempotent():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         mock_instance.read.return_value = (True, object())
@@ -102,7 +102,7 @@ def test_usbcamera_release_idempotent():
 
 
 def test_usbcamera_context_manager():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         mock_instance.read.return_value = (True, object())
@@ -112,7 +112,7 @@ def test_usbcamera_context_manager():
 
 
 def test_ipcamera_init_success():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         mock_cap.return_value = mock_instance
@@ -122,7 +122,7 @@ def test_ipcamera_init_success():
 
 
 def test_ipcamera_reconnection():
-    with patch("src.hardware.cv2.VideoCapture") as mock_cap:
+    with patch("mira.hardware.cv2.VideoCapture") as mock_cap:
         mock_instance = MagicMock()
         mock_instance.isOpened.return_value = True
         # First read succeeds, subsequent reads fail to trigger reconnection

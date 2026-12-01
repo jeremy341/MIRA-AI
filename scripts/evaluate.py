@@ -17,10 +17,10 @@ _ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(_ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(_ROOT_DIR))
 
-from src.config import CLASS_NAMES, DETECTION_DIR, ROOT_DIR, resolve_safe_path
-from src.exceptions import ConfigError
-from src.pipeline.benchmark import DATASET_SPLITS, ModelBenchmark, PerClassMetrics
-from src.pipeline.models import DetectionModel, ModelRegistry, predict_for_evaluation
+from mira.config import CLASS_NAMES, DETECTION_DIR, ROOT_DIR, resolve_safe_path
+from mira.exceptions import ConfigError
+from mira.pipeline.benchmark import DATASET_SPLITS, ModelBenchmark, PerClassMetrics
+from mira.pipeline.models import DetectionModel, ModelRegistry, predict_for_evaluation
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

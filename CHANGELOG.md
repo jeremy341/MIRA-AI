@@ -6,6 +6,25 @@ All notable changes to MIRA are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A public Python API: `from mira import Detector`. `Detector("exp019")("photo.jpg")` returns a `Result` with
+  boxes, classes and confidences, per-class counts, `to_json()`, `to_csv()`, `plot()` and `save()`. It also reads
+  folders, video files and cameras (`Detector.stream`), with optional object tracking.
+- An ONNX Runtime backend that runs exported models with numpy and OpenCV only (no PyTorch), next to the
+  Ultralytics backend. On the bundled EXP-019 export it gives the same boxes and confidences as Ultralytics and runs
+  faster on a CPU.
+- `mira detect <image|folder|video|camera>` with `--save`, `--json`, `--csv`, `--track`, `--stride` and `--show`.
+- `mira pull <model>` downloads a published model from Hugging Face into `~/.mira/models`.
+- A sorting engine (`mira.sorting`) and `mira sort`: it tracks objects, decides one bin per object by confidence
+  weighted vote, rejects uncertain objects with a logged reason, paces commands to the actuator and counts what it
+  could not send. Triggers: immediately, when an object crosses a line, or when it is inside a zone. Replay a video
+  without any hardware to see what would have been sorted. Drivers: simulated, HTTP, serial and Raspberry Pi GPIO.
+- A dependency-free IoU tracker (`mira.IouTracker`).
+
+### Changed
+- **Breaking:** the importable package is now `mira` (it was `src`). `import src...` still works for one release
+  and warns; it is removed in 2.1. The `mira` command is unchanged.
+
 ## [2.0.0rc1] (release candidate)
 
 ### Changed

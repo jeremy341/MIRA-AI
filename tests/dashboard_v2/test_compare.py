@@ -15,10 +15,10 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from src.dashboard.backend.main import app, websocket_handler
-from src.dashboard.backend.v1 import model_runner
-from src import detector
-from src.dashboard.backend.v1.state import get_db
+from mira.dashboard.backend.main import app, websocket_handler
+from mira.dashboard.backend.v1 import model_runner
+from mira import detection_common as detector
+from mira.dashboard.backend.v1.state import get_db
 
 
 class _FakeBoxes:

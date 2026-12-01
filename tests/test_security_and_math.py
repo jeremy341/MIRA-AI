@@ -15,34 +15,34 @@ class TestResolveSafePath:
     # Path-traversal prevention for user-supplied file paths.
 
     def test_safe_relative_path_returns_resolved(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         (tmp_path / "sub").mkdir()
         result = resolve_safe_path("sub", base_dir=tmp_path)
         assert result == (tmp_path / "sub").resolve()
 
     def test_dotdot_still_inside_base(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         (tmp_path / "a" / "b").mkdir(parents=True)
         result = resolve_safe_path("a/b/../b", base_dir=tmp_path)
         assert result == (tmp_path / "a" / "b").resolve()
 
     def test_dotdot_escapes_root_raises_config_error(self, tmp_path):
-        from src.config import ConfigError, resolve_safe_path
+        from mira.config import ConfigError, resolve_safe_path
 
         (tmp_path / "inside").mkdir()
         with pytest.raises(ConfigError, match="Path traversal"):
             resolve_safe_path("../outside", base_dir=tmp_path)
 
     def test_escape_outside_base_raises_config_error(self, tmp_path):
-        from src.config import ConfigError, resolve_safe_path
+        from mira.config import ConfigError, resolve_safe_path
 
         with pytest.raises(ConfigError, match="Path traversal"):
             resolve_safe_path("../../etc/passwd", base_dir=tmp_path)
 
     def test_mixed_separators_within_base(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         sub = tmp_path / "data" / "images"
         sub.mkdir(parents=True)
@@ -50,19 +50,19 @@ class TestResolveSafePath:
         assert result == sub.resolve()
 
     def test_empty_path_resolves_to_base(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         result = resolve_safe_path("", base_dir=tmp_path)
         assert result == tmp_path.resolve()
 
     def test_path_with_tilde_expanded(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         resolved = resolve_safe_path("~/somewhere", base_dir=Path.home().parent)
         assert "somewhere" in str(resolved)
 
     def test_absolute_path_inside_base(self, tmp_path):
-        from src.config import resolve_safe_path
+        from mira.config import resolve_safe_path
 
         abs_path = tmp_path / "inside"
         abs_path.mkdir()
@@ -70,7 +70,7 @@ class TestResolveSafePath:
         assert result == abs_path
 
     def test_absolute_path_outside_base_raises_config_error(self, tmp_path):
-        from src.config import ConfigError, resolve_safe_path
+        from mira.config import ConfigError, resolve_safe_path
 
         with pytest.raises(ConfigError):
             resolve_safe_path("/etc", base_dir=tmp_path)
@@ -78,20 +78,20 @@ class TestResolveSafePath:
 
 class TestComputeIoU:
     def test_identical_boxes(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         box = [10, 10, 50, 50]
         _approx(compute_iou(box, box), 1.0)
 
     def test_no_overlap(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         a = [0, 0, 10, 10]
         b = [20, 20, 30, 30]
         _approx(compute_iou(a, b), 0.0)
 
     def test_partial_overlap(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         a = [0, 0, 10, 10]
         b = [5, 5, 15, 15]
@@ -100,7 +100,7 @@ class TestComputeIoU:
         _approx(compute_iou(a, b), inter / union)
 
     def test_one_box_inside_another(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         outer = [0, 0, 20, 20]
         inner = [5, 5, 15, 15]
@@ -109,14 +109,14 @@ class TestComputeIoU:
         _approx(compute_iou(outer, inner), inter / union)
 
     def test_zero_area_box(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         normal = [0, 0, 10, 10]
         point = [5, 5, 5, 5]
         _approx(compute_iou(normal, point), 0.0)
 
     def test_touching_boxes_edge(self):
-        from src.pipeline.benchmark import compute_iou
+        from mira.pipeline.benchmark import compute_iou
 
         a = [0, 0, 10, 10]
         b = [10, 0, 20, 10]
@@ -125,7 +125,7 @@ class TestComputeIoU:
 
 class TestComputeMap:
     def test_identical_coordinates_on_different_images_do_not_match(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [
             [{"class_id": 0, "confidence": 0.9, "bbox_pixel": [10, 10, 50, 50]}],
@@ -139,7 +139,7 @@ class TestComputeMap:
         assert compute_map(preds, gts) == pytest.approx(0.0)
 
     def test_prediction_matches_ground_truth_on_same_image(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [
             [],
@@ -153,35 +153,35 @@ class TestComputeMap:
         assert compute_map(preds, gts) == pytest.approx(1.0)
 
     def test_perfect_predictions(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [[{"class_id": 0, "confidence": 0.99, "bbox_pixel": [10, 10, 50, 50]}]]
         gts = [[{"class_id": 0, "bbox": [10, 10, 50, 50]}]]
         assert compute_map(preds, gts) == pytest.approx(1.0, abs=0.01)
 
     def test_no_predictions(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [[]]
         gts = [[{"class_id": 0, "bbox": [10, 10, 50, 50]}]]
         assert compute_map(preds, gts) == pytest.approx(0.0)
 
     def test_no_ground_truths(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [[{"class_id": 0, "confidence": 0.9, "bbox_pixel": [10, 10, 50, 50]}]]
         gts = [[]]
         assert compute_map(preds, gts) == pytest.approx(0.0)
 
     def test_single_class(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [[{"class_id": 0, "confidence": 0.9, "bbox_pixel": [10, 10, 50, 50]}]]
         gts = [[{"class_id": 0, "bbox": [10, 10, 50, 50]}]]
         assert compute_map(preds, gts) == pytest.approx(1.0, abs=0.01)
 
     def test_multiple_classes(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [
             [
@@ -198,7 +198,7 @@ class TestComputeMap:
         assert compute_map(preds, gts) == pytest.approx(1.0, abs=0.01)
 
     def test_mixed_quality(self):
-        from src.pipeline.benchmark import compute_map
+        from mira.pipeline.benchmark import compute_map
 
         preds = [
             [
@@ -222,7 +222,7 @@ class TestSetupCameraProperties:
     def test_creates_a_two_dimensional_numpy_array(self):
         import cv2
 
-        from src.config import setup_camera_properties
+        from mira.config import setup_camera_properties
 
         cap = MagicMock()
         cap.isOpened.return_value = True
@@ -230,7 +230,7 @@ class TestSetupCameraProperties:
         with (
             patch.object(cv2, "CAP_PROP_FOURCC", "test_fourcc"),
             patch.object(cv2, "VideoWriter_fourcc", return_value="mjpg") as mock_fourcc,
-            patch("src.config.logger"),
+            patch("mira.config.logger"),
         ):
             with (
                 patch.object(cv2, "CAP_PROP_FRAME_WIDTH", 3),
@@ -257,7 +257,7 @@ class TestSetupCameraProperties:
         cap.set.assert_any_call(40, 1)
 
     def test_raises_camera_error_if_camera_not_opened(self):
-        from src.config import CameraError, setup_camera_properties
+        from mira.config import CameraError, setup_camera_properties
 
         cap = MagicMock()
         cap.isOpened.return_value = False
@@ -265,7 +265,7 @@ class TestSetupCameraProperties:
         with (
             patch("cv2.CAP_PROP_FOURCC", "test_fourcc"),
             patch("cv2.VideoWriter_fourcc", return_value="mjpg"),
-            patch("src.config.logger"),
+            patch("mira.config.logger"),
         ):
             with pytest.raises(CameraError):
                 setup_camera_properties(cap, 640, 480)
@@ -275,7 +275,7 @@ class TestSetupCameraProperties:
 class TestHardwareDetection:
     def test_detect_hardware_has_cpu(self):
         # Hardware detection should always find CPU cores.
-        from src.deploy import detect_hardware
+        from mira.deploy import detect_hardware
 
         info = detect_hardware()
         assert info.cpu_count > 0
@@ -287,7 +287,7 @@ class TestDatasetSummary:
     # Tests for the dataset_summary helper.
 
     def test_dataset_summary_calls_validator(self, tmp_path):
-        from src.pipeline.validators import dataset_summary
+        from mira.pipeline.validators import dataset_summary
 
         split_dir = tmp_path / "test_ds"
         (split_dir / "images" / "train").mkdir(parents=True)

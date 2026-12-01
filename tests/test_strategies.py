@@ -9,8 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.exceptions import ConfigError
-from src.pipeline.strategies import (
+from mira.exceptions import ConfigError
+from mira.pipeline.strategies import (
     TrainConfig,
     TrainResult,
     YOLOStrategy,
@@ -121,8 +121,8 @@ export:
             return SimpleNamespace()
 
     monkeypatch.setitem(sys.modules, "ultralytics", SimpleNamespace(YOLO=FakeYOLO))
-    monkeypatch.setattr("src.pipeline.strategies.serialize_config", lambda *args: None)
-    monkeypatch.setattr("src.pipeline.strategies.serialize_result", lambda *args: None)
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_config", lambda *args: None)
+    monkeypatch.setattr("mira.pipeline.strategies.serialize_result", lambda *args: None)
 
     YOLOStrategy().train(config)
 
@@ -167,7 +167,7 @@ def test_list_strategies():
 
 
 def test_register_strategy_custom():
-    from src.pipeline.strategies import _STRATEGIES
+    from mira.pipeline.strategies import _STRATEGIES
 
     class DummyStrategy(YOLOStrategy):
         pass

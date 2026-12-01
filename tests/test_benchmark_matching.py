@@ -1,5 +1,5 @@
-from src.pipeline.benchmark import match_predictions
-from src.pipeline.models import Detection
+from mira.pipeline.benchmark import match_predictions
+from mira.pipeline.models import Detection
 
 
 def item(class_id, box, confidence=0.9):

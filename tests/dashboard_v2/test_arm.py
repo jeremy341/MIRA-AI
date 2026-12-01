@@ -8,11 +8,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from src.dashboard.backend import main
-from src.dashboard.backend.main import app
-from src.dashboard.backend.models import Statistics, WasteClass
-from src.dashboard.backend.v1.arm import SimulatedArm, set_arm
-from src.dashboard.backend.v1.state import get_db
+from mira.dashboard.backend import main
+from mira.dashboard.backend.main import app
+from mira.dashboard.backend.models import Statistics, WasteClass
+from mira.dashboard.backend.v1.arm import SimulatedArm, set_arm
+from mira.dashboard.backend.v1.state import get_db
 
 
 @pytest.fixture(autouse=True)

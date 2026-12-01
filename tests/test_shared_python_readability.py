@@ -4,7 +4,7 @@ import pytest
 
 from scripts.generate_colab import generate_colab_notebook
 from scripts.generate_kaggle import generate_kaggle_notebook
-from src.pipeline import merge_utils
+from mira.pipeline import merge_utils
 
 
 def notebook_configurations():
@@ -94,7 +94,7 @@ def test_remapped_copy_copies_image_and_exact_label_file(tmp_path):
 
 
 def test_serialization_json_output_has_stable_keys_and_indent(tmp_path):
-    from src.serialization import serialize_result
+    from mira.serialization import serialize_result
 
     output_path = tmp_path / "nested" / "metrics.json"
     result_path = serialize_result({"score": 0.75}, output_path)

@@ -16,21 +16,21 @@ def test_mira_yaml_exists():
 
 
 def test_config_loads_classes():
-    from src.config import CLASS_NAMES, NUM_CLASSES
+    from mira.config import CLASS_NAMES, NUM_CLASSES
 
     assert CLASS_NAMES == ["glass", "metal", "paper", "plastic", "trash"]
     assert NUM_CLASSES == 5
 
 
 def test_config_loads_thresholds():
-    from src.config import REJECT_THRESHOLD
+    from mira.config import REJECT_THRESHOLD
 
     assert isinstance(REJECT_THRESHOLD, float)
     assert 0 < REJECT_THRESHOLD < 1
 
 
 def test_project_config_returns_dict():
-    from src.config import get_project_config
+    from mira.config import get_project_config
 
     cfg = get_project_config()
     assert isinstance(cfg, dict) or hasattr(cfg, "get")
@@ -40,7 +40,7 @@ def test_project_config_returns_dict():
 
 
 def test_register_command():
-    from src.pipeline.registry import get_commands, register_command, _COMMANDS
+    from mira.pipeline.registry import get_commands, register_command, _COMMANDS
 
     @register_command("test_cmd_pytest", "A test command")
     def _dummy(args):
@@ -55,14 +55,14 @@ def test_register_command():
 
 
 def test_model_adapters_keep_registration_order():
-    from src.pipeline.registry import get_model_adapters
+    from mira.pipeline.registry import get_model_adapters
 
     assert tuple(get_model_adapters()) == ("yolo_pt", "yolo_tflite", "third_party")
 
 
 def test_training_pipeline_returns_strategy_result_unchanged(monkeypatch):
-    from src.pipeline import train as training_module
-    from src.pipeline.strategies import TrainConfig, TrainResult
+    from mira.pipeline import train as training_module
+    from mira.pipeline.strategies import TrainConfig, TrainResult
 
     expected = TrainResult(
         name="run-1",
@@ -89,7 +89,7 @@ def test_training_pipeline_returns_strategy_result_unchanged(monkeypatch):
 def test_model_export_keeps_format_options_and_result_order(monkeypatch):
     import sys
 
-    from src.pipeline.train import TrainingPipeline
+    from mira.pipeline.train import TrainingPipeline
 
     model = MagicMock()
     model.export.side_effect = ["first.tflite", "second.tflite", "third.onnx", "fourth.engine"]
@@ -111,7 +111,7 @@ def test_model_export_keeps_format_options_and_result_order(monkeypatch):
 
 
 def test_discover_loads_yaml_files():
-    from src.pipeline.dataset import DatasetRegistry
+    from mira.pipeline.dataset import DatasetRegistry
 
     reg = DatasetRegistry()
     count = reg.discover()
@@ -119,7 +119,7 @@ def test_discover_loads_yaml_files():
 
 
 def test_list_sources_returns_dicts():
-    from src.pipeline.dataset import DatasetRegistry
+    from mira.pipeline.dataset import DatasetRegistry
 
     reg = DatasetRegistry()
     reg.discover()
@@ -133,7 +133,7 @@ def test_list_sources_returns_dicts():
 
 
 def test_get_source_by_key():
-    from src.pipeline.dataset import DatasetRegistry
+    from mira.pipeline.dataset import DatasetRegistry
 
     reg = DatasetRegistry()
     reg.discover()
@@ -142,7 +142,7 @@ def test_get_source_by_key():
 
 
 def test_get_source_unknown_raises():
-    from src.pipeline.dataset import DatasetRegistry
+    from mira.pipeline.dataset import DatasetRegistry
 
     reg = DatasetRegistry()
     reg.discover()
@@ -162,7 +162,7 @@ def test_yaml_descriptors_valid():
 
 
 def test_discover_finds_models():
-    from src.pipeline.models import ModelRegistry
+    from mira.pipeline.models import ModelRegistry
 
     reg = ModelRegistry()
     count = reg.discover()
@@ -171,7 +171,7 @@ def test_discover_finds_models():
 
 
 def test_detection_dataclass():
-    from src.pipeline.models import Detection
+    from mira.pipeline.models import Detection
 
     det = Detection(class_id=0, class_name="glass", confidence=0.95, bbox=(10, 20, 100, 200))
     d = det.to_dict()
@@ -182,7 +182,7 @@ def test_detection_dataclass():
 
 
 def test_third_party_adapter():
-    from src.pipeline.models import ThirdPartyAdapter
+    from mira.pipeline.models import ThirdPartyAdapter
 
     with tempfile.NamedTemporaryFile(suffix=".tflite") as f:
         adapter = ThirdPartyAdapter(path=f.name, name="test_model")
@@ -191,7 +191,7 @@ def test_third_party_adapter():
 
 
 def test_per_class_metrics():
-    from src.pipeline.benchmark import PerClassMetrics
+    from mira.pipeline.benchmark import PerClassMetrics
 
     m = PerClassMetrics(tp=10, fp=2, fn=3)
     assert abs(m.precision - 10 / 12) < 1e-9
@@ -201,7 +201,7 @@ def test_per_class_metrics():
 
 
 def test_per_class_metrics_zero():
-    from src.pipeline.benchmark import PerClassMetrics
+    from mira.pipeline.benchmark import PerClassMetrics
 
     m = PerClassMetrics(tp=0, fp=0, fn=0)
     assert m.precision == 0.0
@@ -210,7 +210,7 @@ def test_per_class_metrics_zero():
 
 
 def test_benchmark_result_serialization():
-    from src.pipeline.benchmark import BenchmarkResult, PerClassMetrics
+    from mira.pipeline.benchmark import BenchmarkResult, PerClassMetrics
 
     result = BenchmarkResult(
         model_name="test_model",
@@ -233,7 +233,7 @@ def test_benchmark_result_serialization():
 
 
 def test_comparison_table():
-    from src.pipeline.benchmark import BenchmarkResult, ModelBenchmark
+    from mira.pipeline.benchmark import BenchmarkResult, ModelBenchmark
 
     results = [
         BenchmarkResult(model_name="model_a", model_path="/a.pt", model_type=".pt", overall_f1=0.9),
@@ -246,7 +246,7 @@ def test_comparison_table():
 
 
 def test_default_config():
-    from src.pipeline.strategies import TrainConfig
+    from mira.pipeline.strategies import TrainConfig
 
     cfg = TrainConfig()
     assert cfg.model == "mira_exp014.pt"
@@ -258,7 +258,7 @@ def test_default_config():
 
 
 def test_config_from_yaml():
-    from src.pipeline.strategies import TrainConfig
+    from mira.pipeline.strategies import TrainConfig
 
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False) as f:
         yaml.dump(
@@ -285,7 +285,7 @@ def test_config_from_yaml():
 
 
 def test_exception_hierarchy():
-    from src.exceptions import MiraError, ConfigError, ModelError, DatasetError, CameraError, PipelineError
+    from mira.exceptions import MiraError, ConfigError, ModelError, DatasetError, CameraError, PipelineError
 
     assert issubclass(ConfigError, MiraError)
     assert issubclass(ModelError, MiraError)
@@ -296,7 +296,7 @@ def test_exception_hierarchy():
 
 
 def test_config_roundtrip():
-    from src.pipeline.strategies import TrainConfig
+    from mira.pipeline.strategies import TrainConfig
 
     original = TrainConfig(name="roundtrip", epochs=25, batch_size=8)
     data = {f.name: getattr(original, f.name) for f in original.__dataclass_fields__.values()}

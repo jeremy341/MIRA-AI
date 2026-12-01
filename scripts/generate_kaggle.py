@@ -5,8 +5,8 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from src.notebooks.kaggle import generate_kaggle_notebook, main as _generate_main
-from src.notebooks.common import (
+from mira.notebooks.kaggle import generate_kaggle_notebook, main as _generate_main
+from mira.notebooks.common import (
     build_training_params as _build_training_params,
     code_cell as _code_cell,
     load_experiment_config as _load_experiment_config,
