@@ -15,8 +15,8 @@
 
   /** Experiments whose bars are drawn dark: the clean-data runs. */
   const CLEAN_IDS = new Set(['EXP-018', 'EXP-019']);
-  const BAR_COLS =
-    'grid-cols-[7.5rem_minmax(0,1fr)_3.9rem] sm:grid-cols-[11rem_minmax(0,1fr)_4.5rem]';
+  /* Both panels take the full reading width, so the bars get a real track instead of a sliver. */
+  const BAR_COLS = 'grid-cols-[8.5rem_minmax(0,1fr)_4rem] sm:grid-cols-[12rem_minmax(0,1fr)_5rem]';
 
   /** 4. All experiments: a figure of every score and an index of all of them. */
   let { lang, t, common, vars }: SectionProps = $props();
@@ -82,7 +82,7 @@
 
   <Figure id="fig-3" n={3} label={common.figure} class="mt-10">
     {#snippet caption()}<Rich text={fill(vars, s.chartCaption)} {lang} />{/snippet}
-    <div class="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div class="grid gap-y-12">
       <div>
         <h3 class="mb-2 border-b border-rule-strong pb-1.5 font-sans text-[0.875rem] font-semibold text-ink">{s.panelA}</h3>
         <BarRows rows={bars('A')} ariaLabel={fill(vars, s.chartAriaA)} cols={BAR_COLS} />

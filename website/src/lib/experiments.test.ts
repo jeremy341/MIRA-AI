@@ -107,9 +107,10 @@ describe("headline numbers", () => {
   it("agrees with the README text when the README is available", () => {
     if (!existsSync(README_PATH)) return; // running outside the monorepo checkout
     const readme = readFileSync(README_PATH, "utf8");
-    expect(readme).toContain("| EXP-014 baseline | Earlier detector run | Recorded baseline | 60.7% |");
-    expect(readme).toContain("| EXP-018 | YOLO11n | 415-image validation split | 90.6% |");
-    expect(readme).toContain("| EXP-019 repeat | YOLO11n | 415-image validation split (repeat) | 90.58% |");
+    for (const id of ["EXP-014", "EXP-018", "EXP-019"]) {
+      const row = readme.split(/\r?\n/).find((line) => new RegExp(`^\\|\\s*${id}\\b`).test(line.trim()));
+      expect(row?.split("|").at(-2)?.trim(), id).toBe(`${getExperiment(id).result?.value}%`);
+    }
   });
 
   it("records the evaluation splits the README warns about", () => {
