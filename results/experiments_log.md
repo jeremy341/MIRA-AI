@@ -704,3 +704,17 @@ Export loses accuracy vs FP32 PT (0.906/0.822) but remains functional.
 
 ### Observation
 Reproduces EXP-018's validation performance almost exactly. Confirms clean balanced dataset and training configuration are reproducible; no measurable accuracy improvement. Training, validation, sanity checking, and exports completed before Kaggle Papermill failed with `OSError: [Errno 28] No space left on device` during notebook save (not model training).
+
+---
+
+## EXP-020: ProjectVerba mixed-source pilot
+
+The completed 3,000-image pilot used original Roboflow v14, ProjectVerba v1, TACO, dmedhi, and TrashNet. The separate 6,000-image recipe remains a plan. See the [pilot training report](exp020_pilot_benchmark.md) for run settings and the [current Phase B table](phase_b_current_models.md#phase-b-results) for the frozen-field PyTorch and ONNX scores.
+
+## EXP-021.00–.03: Equal-budget source-mix pilots
+
+All four pilots trained YOLO11n for 120 epochs at 640 pixels, with 1,200 training images each and the same mixed validation and upstream Roboflow test splits. The mixed .00 pilot led the Roboflow test, but .01 led the EXP-021 group on the shared field replay. See the [holdout comparison](exp020_pilot_benchmark.md#follow-up-exp-021-pilot-results) and the [field results](phase_b_current_models.md#phase-b-results); these are different evaluations.
+
+## EXP-022.00: EXP-014 wild-training cleanup
+
+Fixed two TACO training annotations and removed one exact duplicate while leaving all 1,588 historical validation images unchanged. The training CSV peaked at **50.52% box mAP50–95** at epoch 116. On the shared 805-image field replay the recovered best checkpoint scored **86.02% material-presence micro-F1**, versus **85.92%** for the same-run EXP-014 reference. This narrow field difference does not establish a sorter-camera improvement. See [training receipts and shared replay](phase_b_current_models.md).
