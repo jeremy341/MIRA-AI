@@ -1,0 +1,207 @@
+{
+  "checkpoints": [
+    {
+      "experiment": "EXP-020 pilot",
+      "kaggle_script_version_id": "376413577",
+      "notebook": "https://www.kaggle.com/code/jeremydarko/mira-exp-020-projectverba-pilot/output?scriptVersionId=376413577",
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "40053e70a0518f4c3ba8f3c9f2141c7145feaf1eeb2e786dca74102d99daf3a9",
+      "weights_bytes": 5503386,
+      "epoch_csv_sha256": "e3c7953687e9eaae47b4de8371bde04c32b0db1ca75069e0bed8d3b7710e7eb8",
+      "best_epoch_by_map50_95": 118,
+      "peak_epoch_map50": 0.5088,
+      "peak_epoch_map50_95": 0.35319,
+      "onnx_sha256": "1136482f084990f2b75b4b3c7870b3dca347b7a53ec7f9da1f87716dc5a05a48"
+    },
+    {
+      "experiment": "EXP-021.00",
+      "kaggle_script_version_id": "376576327",
+      "notebook": "https://www.kaggle.com/code/jeremydarko/mira-exp-021-00-pilot-ratio?scriptVersionId=376576327",
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "87afd47e387414277e54b96dce6ad275e5798161207683a025e73078cc06844b",
+      "weights_bytes": 5503386,
+      "epoch_csv_sha256": "cf841765ae33cfbfda117d3444b0bb47b7f88ded71f888e004a5f19a0fa8eef1",
+      "best_epoch_by_map50_95": 98,
+      "peak_epoch_map50": 0.43572,
+      "peak_epoch_map50_95": 0.28588,
+      "checkpoint_box_metrics": {
+        "val": {
+          "map50": 0.4354613275629761,
+          "map50_95": 0.2854977232706867,
+          "precision": 0.6126598577555565,
+          "recall": 0.41736164969510076,
+          "map50_95_by_class": [
+            0.3425744467556159,
+            0.33167857460979233,
+            0.3084286079144104,
+            0.3151193751142644,
+            0.12968761195935014
+          ]
+        },
+        "test": {
+          "map50": 0.5328602046092253,
+          "map50_95": 0.34266156905578815,
+          "precision": 0.6224412903377188,
+          "recall": 0.5260867130291962,
+          "map50_95_by_class": [
+            0.3057448470804395,
+            0.4791623034717227,
+            0.4278382506114056,
+            0.24324262742477026,
+            0.2573198166906024
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "EXP-021.01",
+      "kaggle_script_version_id": "376555148",
+      "notebook": null,
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "2c40da42a49b41b44b82e952d7a792a069b6b632e81167c95ccef64ae4b6506f",
+      "weights_bytes": 5503386,
+      "epoch_csv_sha256": "8f2cb0597ba24c5a12e4f2792919f9ce0dc18b18731f7f7ff6f3e79dd98e8ac3",
+      "best_epoch_by_map50_95": 79,
+      "peak_epoch_map50": 0.24885,
+      "peak_epoch_map50_95": 0.16061,
+      "checkpoint_box_metrics": {
+        "val": {
+          "map50": 0.2478506857759733,
+          "map50_95": 0.1598956054625719,
+          "precision": 0.3827409432685939,
+          "recall": 0.2719958376971455,
+          "map50_95_by_class": [
+            0.1890573707512,
+            0.1301228402302013,
+            0.24593605185488515,
+            0.2095983934514555,
+            0.02476337102511754
+          ]
+        },
+        "test": {
+          "map50": 0.24470151183461758,
+          "map50_95": 0.1440982242572006,
+          "precision": 0.38367978804109054,
+          "recall": 0.3141132173574879,
+          "map50_95_by_class": [
+            0.19562919064480638,
+            0.1380011964743952,
+            0.2872188791198293,
+            0.07796179535516949,
+            0.021680059691802627
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "EXP-021.02",
+      "kaggle_script_version_id": "376576342",
+      "notebook": null,
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "a52760568651de38055bf3cfbb43a89ea9eb876b6593df581a04e51ea260bb51",
+      "weights_bytes": 5503386,
+      "epoch_csv_sha256": "13ef71ba8a8ce101057a37dadc45296777d93c01e60c95ede9b8d0b2a875650b",
+      "best_epoch_by_map50_95": 69,
+      "peak_epoch_map50": 0.32494,
+      "peak_epoch_map50_95": 0.18169,
+      "checkpoint_box_metrics": {
+        "val": {
+          "map50": 0.3256015840323844,
+          "map50_95": 0.18200235137586013,
+          "precision": 0.5395924368982541,
+          "recall": 0.34184295199805276,
+          "map50_95_by_class": [
+            0.10029089692888035,
+            0.23490060791314266,
+            0.2752004245860699,
+            0.17229256173224494,
+            0.12732726571896294
+          ]
+        },
+        "test": {
+          "map50": 0.44381149506789946,
+          "map50_95": 0.255353333919899,
+          "precision": 0.5379597812069642,
+          "recall": 0.4611130812024606,
+          "map50_95_by_class": [
+            0.10390019664348063,
+            0.3942481987069961,
+            0.36903612215785125,
+            0.11236098318818548,
+            0.29722116890298184
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "EXP-021.03",
+      "kaggle_script_version_id": "376555149",
+      "notebook": "https://www.kaggle.com/code/jeremydarko/mira-exp-021-03-projectverba-only?scriptVersionId=376555149",
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "0b0f4cccc6617e0551335cb61e1b5e12a21e5b9a1290528c58e6057da3cc90ca",
+      "weights_bytes": 5503386,
+      "epoch_csv_sha256": "3fed090cde91566a51f4f631f63b297ac9471c635a8e97e6840dc0bc761fa38b",
+      "best_epoch_by_map50_95": 91,
+      "peak_epoch_map50": 0.33098,
+      "peak_epoch_map50_95": 0.18839,
+      "checkpoint_box_metrics": {
+        "val": {
+          "map50": 0.3314076895366466,
+          "map50_95": 0.1886009310866013,
+          "precision": 0.5449945977866943,
+          "recall": 0.3476374298157324,
+          "map50_95_by_class": [
+            0.18318387426682595,
+            0.2696101238349532,
+            0.2574935867201584,
+            0.12407469005156746,
+            0.10864238055950162
+          ]
+        },
+        "test": {
+          "map50": 0.5155940806611439,
+          "map50_95": 0.3219357186358214,
+          "precision": 0.6326868705652859,
+          "recall": 0.5145686935731179,
+          "map50_95_by_class": [
+            0.16111678902006712,
+            0.47956933896859805,
+            0.541772657148604,
+            0.16391112451747178,
+            0.263308683524366
+          ]
+        }
+      }
+    },
+    {
+      "experiment": "EXP-022.00",
+      "kaggle_script_version_id": "378043428",
+      "notebook": "https://www.kaggle.com/code/jeremydarko/mira-exp-022-00-exp-014-wild-cleanup?scriptVersionId=378043428",
+      "epochs": 120,
+      "weights_file": "best.pt",
+      "weights_sha256": "39ca5c14d9d769b8e41170ee66543fa2f33c68d31624d0f0550ea2070ef4b53b",
+      "weights_bytes": 5459546,
+      "epoch_csv_sha256": "18114aedb3351dfa3aa0720607e15c518eacc8a8075b9730ebd1cad7cd5ea09d",
+      "best_epoch_by_map50_95": 116,
+      "peak_epoch_map50": 0.6036,
+      "peak_epoch_map50_95": 0.5052,
+      "data_receipt": {
+        "train": 5213,
+        "val": 1588,
+        "taco_train": 1183,
+        "val_unchanged": true,
+        "clipped_box": "batch_14_000048",
+        "added_plastic_glove": "batch_5_000037",
+        "duplicate_removed": "batch_7_000000",
+        "duplicate_retained": "batch_8_000005",
+        "gpu": "Tesla T4",
+        "torch": "2.11.0+cu130"
+      }
+    }
+  ]
+}
