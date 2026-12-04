@@ -46,4 +46,34 @@ EXP-022.00 was **+0.10 pp** overall and **+0.64 pp** on TACO, with **-0.32 pp** 
 
 The [JSON receipt](phase_b_current_models.json) contains checkpoint hashes, exact counts, and per-material and per-source results. The fixed panel is not independent camera footage; neither a pooled improvement nor a change in rank certifies sorter deployment. The on-disk best checkpoints were scored without inspecting periodic training snapshots to pick a field winner.
 
-The new checkpoints and EXP-014 control are complete; the remaining legacy export reruns are still pending. The [historical replay](phase_b_field_benchmark_replay.md) remains the original record.
+## Legacy format checks
+
+The EXP-017 INT8 TFLite export led the pooled result across all runtimes at **86.37%**, followed by EXP-017 ONNX at **86.36%**. EXP-022.00 was the highest-scoring PyTorch checkpoint at **86.02%**. All 31 artifacts completed all 805 images (24,955 image–artifact evaluations) with no runtime failures.
+
+| Checkpoint | px | F1 overall | F1 TACO | F1 TrashNet | Precision | Recall | TP / FP / FN |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| mira_detector_wild_int8.tflite | 320 | 56.20% | 14.23% | 79.43% | 85.81% | 41.78% | 399 / 66 / 556 |
+| mira_exp006.pt | 640 | 77.77% | 75.33% | 79.87% | 83.35% | 72.88% | 696 / 139 / 259 |
+| mira_exp006_int8.tflite | 320 | 52.65% | 14.23% | 84.86% | 65.12% | 44.19% | 422 / 226 / 533 |
+| mira_exp009_int8.tflite | 640 | 79.13% | 78.27% | 79.87% | 84.98% | 74.03% | 707 / 125 / 248 |
+| mira_exp011.pt | 640 | 80.00% | 75.39% | 84.00% | 86.59% | 74.35% | 710 / 110 / 245 |
+| mira_exp011_int8.tflite | 320 | 0.00% | 0.00% | 0.00% | 0.00% | 0.00% | 0 / 0 / 955 |
+| mira_exp013.pt | 640 | 77.76% | 52.93% | 96.24% | 87.55% | 69.95% | 668 / 95 / 287 |
+| mira_exp013_int8.tflite | 640 | 69.95% | 21.19% | 96.55% | 93.67% | 55.81% | 533 / 36 / 422 |
+| mira_exp014_int8.tflite | 640 | 71.99% | 33.04% | 95.10% | 95.99% | 57.59% | 550 / 23 / 405 |
+| mira_exp015.pt | 640 | 77.27% | 52.92% | 94.70% | 89.18% | 68.17% | 651 / 79 / 304 |
+| mira_exp015_int8.tflite | 640 | 77.66% | 53.12% | 95.14% | 89.15% | 68.80% | 657 / 80 / 298 |
+| mira_exp016.pt | 640 | 15.14% | 12.23% | 17.49% | 47.51% | 9.01% | 86 / 95 / 869 |
+| mira_exp016_int8.tflite | 640 | 7.84% | 8.57% | 7.16% | 60.61% | 4.19% | 40 / 26 / 915 |
+| mira_exp017.onnx | 640 | 86.36% | 74.04% | 96.52% | 93.10% | 80.52% | 769 / 57 / 186 |
+| mira_exp017.pt | 640 | 84.41% | 70.72% | 95.56% | 92.40% | 77.70% | 742 / 61 / 213 |
+| mira_exp017_int8.tflite | 640 | 86.37% | 73.46% | 96.84% | 93.42% | 80.31% | 767 / 54 / 188 |
+| mira_exp018.onnx | 640 | 66.57% | 13.20% | 94.64% | 97.38% | 50.58% | 483 / 13 / 472 |
+| mira_exp018.pt | 640 | 65.42% | 13.92% | 92.98% | 96.72% | 49.42% | 472 / 16 / 483 |
+| mira_exp018_int8.tflite | 640 | 63.61% | 5.85% | 93.08% | 97.41% | 47.23% | 451 / 12 / 504 |
+| mira_exp019.onnx | 640 | 66.57% | 13.20% | 94.64% | 97.38% | 50.58% | 483 / 13 / 472 |
+| mira_exp019.pt | 640 | 65.42% | 13.92% | 92.98% | 96.72% | 49.42% | 472 / 16 / 483 |
+| mira_exp019_int8_320.tflite | 320 | 55.20% | 0.86% | 84.27% | 96.60% | 38.64% | 369 / 13 / 586 |
+| mira_exp019_int8_640.tflite | 640 | 63.61% | 5.85% | 93.08% | 97.41% | 47.23% | 451 / 12 / 504 |
+
+Coverage: 31 of 31 recovered representative artifacts scored. EXP-005 and EXP-008 were not recovered; EXP-009 is represented by its INT8 export.
