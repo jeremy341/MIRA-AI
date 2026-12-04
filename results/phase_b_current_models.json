@@ -53,6 +53,40 @@
             0.2573198166906024
           ]
         }
+      },
+      "training_images_by_source": {
+        "taco": 240,
+        "dmedhi": 60,
+        "trashnet": 60,
+        "original_v14": 340,
+        "projectverba_v1": 500
+      },
+      "dataset_receipt": {
+        "train_count": 1200,
+        "val_count": 2191,
+        "test_count": 605,
+        "manifest_sha256": "dc7105914c405200435479dae0cc5e3b6fe6b634719b28dea8643e307b99c052",
+        "holdout_manifest_sha256": "8ee302936408a60706232dbd3c885be12755608acf66c79a661f4a60bdb5f482",
+        "initial_weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+        "train_args": {
+          "epochs": 120,
+          "imgsz": 640,
+          "batch": 32,
+          "device": 0,
+          "optimizer": "AdamW",
+          "lr0": 0.001,
+          "lrf": 0.01,
+          "weight_decay": 0.0005,
+          "patience": 120,
+          "seed": 2026,
+          "deterministic": true,
+          "close_mosaic": 10,
+          "workers": 2,
+          "plots": false,
+          "save_period": 15,
+          "mixup": 0.0,
+          "copy_paste": 0.0
+        }
       }
     },
     {
@@ -93,6 +127,38 @@
             0.07796179535516949,
             0.021680059691802627
           ]
+        }
+      },
+      "training_images_by_source": {
+        "taco": 360,
+        "trashnet": 360,
+        "original_v14": 480
+      },
+      "dataset_receipt": {
+        "train_count": 1200,
+        "val_count": 2191,
+        "test_count": 605,
+        "manifest_sha256": "8c2b949a117fa1d7e39515995eefe4c021f31db2b4a744e85a837ed56a026cea",
+        "holdout_manifest_sha256": "8ee302936408a60706232dbd3c885be12755608acf66c79a661f4a60bdb5f482",
+        "initial_weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+        "train_args": {
+          "epochs": 120,
+          "imgsz": 640,
+          "batch": 32,
+          "device": 0,
+          "optimizer": "AdamW",
+          "lr0": 0.001,
+          "lrf": 0.01,
+          "weight_decay": 0.0005,
+          "patience": 120,
+          "seed": 2026,
+          "deterministic": true,
+          "close_mosaic": 10,
+          "workers": 2,
+          "plots": false,
+          "save_period": 15,
+          "mixup": 0.0,
+          "copy_paste": 0.0
         }
       }
     },
@@ -135,6 +201,38 @@
             0.29722116890298184
           ]
         }
+      },
+      "training_images_by_source": {
+        "taco": 360,
+        "trashnet": 360,
+        "projectverba_v1": 480
+      },
+      "dataset_receipt": {
+        "train_count": 1200,
+        "val_count": 2191,
+        "test_count": 605,
+        "manifest_sha256": "be4471d469c034a0ada81b5331e9dd54d82304a4d3a7d9eb5fd24886a15da07f",
+        "holdout_manifest_sha256": "8ee302936408a60706232dbd3c885be12755608acf66c79a661f4a60bdb5f482",
+        "initial_weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+        "train_args": {
+          "epochs": 120,
+          "imgsz": 640,
+          "batch": 32,
+          "device": 0,
+          "optimizer": "AdamW",
+          "lr0": 0.001,
+          "lrf": 0.01,
+          "weight_decay": 0.0005,
+          "patience": 120,
+          "seed": 2026,
+          "deterministic": true,
+          "close_mosaic": 10,
+          "workers": 2,
+          "plots": false,
+          "save_period": 15,
+          "mixup": 0.0,
+          "copy_paste": 0.0
+        }
       }
     },
     {
@@ -176,6 +274,36 @@
             0.263308683524366
           ]
         }
+      },
+      "training_images_by_source": {
+        "projectverba_v1": 1200
+      },
+      "dataset_receipt": {
+        "train_count": 1200,
+        "val_count": 2191,
+        "test_count": 605,
+        "manifest_sha256": "51299625c84fd2e3e96d19deb23c6d04cb627a546a6fe761ad431e0b327b2c20",
+        "holdout_manifest_sha256": "8ee302936408a60706232dbd3c885be12755608acf66c79a661f4a60bdb5f482",
+        "initial_weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+        "train_args": {
+          "epochs": 120,
+          "imgsz": 640,
+          "batch": 32,
+          "device": 0,
+          "optimizer": "AdamW",
+          "lr0": 0.001,
+          "lrf": 0.01,
+          "weight_decay": 0.0005,
+          "patience": 120,
+          "seed": 2026,
+          "deterministic": true,
+          "close_mosaic": 10,
+          "workers": 2,
+          "plots": false,
+          "save_period": 15,
+          "mixup": 0.0,
+          "copy_paste": 0.0
+        }
       }
     },
     {
@@ -203,5 +331,725 @@
         "torch": "2.11.0+cu130"
       }
     }
-  ]
+  ],
+  "phase_b_replay": {
+    "confidence": 0.5,
+    "images": 805,
+    "frozen_membership_format": "SHA-256 of compact JSON rows [filename, source, sorted unique ground-truth material IDs]; sorted by label filename",
+    "legacy_control_reference": {
+      "name": "mira_exp014.pt",
+      "tp": 767,
+      "fp": 65,
+      "fn": 188
+    },
+    "complete": false,
+    "results": [
+      {
+        "name": "EXP-020 pilot PyTorch",
+        "sha256": "40053e70a0518f4c3ba8f3c9f2141c7145feaf1eeb2e786dca74102d99daf3a9",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 592,
+          "fp": 150,
+          "fn": 363,
+          "precision": 0.7978436657681941,
+          "recall": 0.6198952879581152,
+          "f1": 0.6977018267530937
+        },
+        "sources": {
+          "TACO": {
+            "tp": 196,
+            "fp": 79,
+            "fn": 267,
+            "precision": 0.7127272727272728,
+            "recall": 0.42332613390928725,
+            "f1": 0.5311653116531165
+          },
+          "TrashNet": {
+            "tp": 396,
+            "fp": 71,
+            "fn": 96,
+            "precision": 0.8479657387580299,
+            "recall": 0.8048780487804879,
+            "f1": 0.8258602711157456
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 66,
+            "fp": 11,
+            "fn": 48,
+            "precision": 0.8571428571428571,
+            "recall": 0.5789473684210527,
+            "f1": 0.6910994764397905
+          },
+          "metal": {
+            "tp": 83,
+            "fp": 24,
+            "fn": 63,
+            "precision": 0.7757009345794392,
+            "recall": 0.5684931506849316,
+            "f1": 0.6561264822134387
+          },
+          "paper": {
+            "tp": 182,
+            "fp": 29,
+            "fn": 67,
+            "precision": 0.8625592417061612,
+            "recall": 0.7309236947791165,
+            "f1": 0.7913043478260869
+          },
+          "plastic": {
+            "tp": 240,
+            "fp": 63,
+            "fn": 96,
+            "precision": 0.7920792079207921,
+            "recall": 0.7142857142857143,
+            "f1": 0.7511737089201878
+          },
+          "trash": {
+            "tp": 21,
+            "fp": 23,
+            "fn": 89,
+            "precision": 0.4772727272727273,
+            "recall": 0.19090909090909092,
+            "f1": 0.2727272727272727
+          }
+        }
+      },
+      {
+        "name": "EXP-021.00 PyTorch",
+        "sha256": "87afd47e387414277e54b96dce6ad275e5798161207683a025e73078cc06844b",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 512,
+          "fp": 152,
+          "fn": 443,
+          "precision": 0.7710843373493976,
+          "recall": 0.5361256544502618,
+          "f1": 0.6324891908585547
+        },
+        "sources": {
+          "TACO": {
+            "tp": 184,
+            "fp": 62,
+            "fn": 279,
+            "precision": 0.7479674796747967,
+            "recall": 0.39740820734341253,
+            "f1": 0.5190409026798307
+          },
+          "TrashNet": {
+            "tp": 328,
+            "fp": 90,
+            "fn": 164,
+            "precision": 0.784688995215311,
+            "recall": 0.6666666666666666,
+            "f1": 0.7208791208791209
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 43,
+            "fp": 6,
+            "fn": 71,
+            "precision": 0.8775510204081632,
+            "recall": 0.37719298245614036,
+            "f1": 0.5276073619631901
+          },
+          "metal": {
+            "tp": 63,
+            "fp": 16,
+            "fn": 83,
+            "precision": 0.7974683544303798,
+            "recall": 0.4315068493150685,
+            "f1": 0.56
+          },
+          "paper": {
+            "tp": 149,
+            "fp": 13,
+            "fn": 100,
+            "precision": 0.9197530864197531,
+            "recall": 0.5983935742971888,
+            "f1": 0.7250608272506083
+          },
+          "plastic": {
+            "tp": 246,
+            "fp": 98,
+            "fn": 90,
+            "precision": 0.7151162790697675,
+            "recall": 0.7321428571428571,
+            "f1": 0.7235294117647059
+          },
+          "trash": {
+            "tp": 11,
+            "fp": 19,
+            "fn": 99,
+            "precision": 0.36666666666666664,
+            "recall": 0.1,
+            "f1": 0.15714285714285714
+          }
+        }
+      },
+      {
+        "name": "EXP-021.01 PyTorch",
+        "sha256": "2c40da42a49b41b44b82e952d7a792a069b6b632e81167c95ccef64ae4b6506f",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 527,
+          "fp": 146,
+          "fn": 428,
+          "precision": 0.7830609212481426,
+          "recall": 0.5518324607329843,
+          "f1": 0.6474201474201474
+        },
+        "sources": {
+          "TACO": {
+            "tp": 149,
+            "fp": 74,
+            "fn": 314,
+            "precision": 0.6681614349775785,
+            "recall": 0.32181425485961124,
+            "f1": 0.43440233236151604
+          },
+          "TrashNet": {
+            "tp": 378,
+            "fp": 72,
+            "fn": 114,
+            "precision": 0.84,
+            "recall": 0.7682926829268293,
+            "f1": 0.802547770700637
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 70,
+            "fp": 21,
+            "fn": 44,
+            "precision": 0.7692307692307693,
+            "recall": 0.6140350877192983,
+            "f1": 0.6829268292682927
+          },
+          "metal": {
+            "tp": 53,
+            "fp": 13,
+            "fn": 93,
+            "precision": 0.803030303030303,
+            "recall": 0.363013698630137,
+            "f1": 0.5
+          },
+          "paper": {
+            "tp": 178,
+            "fp": 30,
+            "fn": 71,
+            "precision": 0.8557692307692307,
+            "recall": 0.714859437751004,
+            "f1": 0.7789934354485777
+          },
+          "plastic": {
+            "tp": 210,
+            "fp": 71,
+            "fn": 126,
+            "precision": 0.7473309608540926,
+            "recall": 0.625,
+            "f1": 0.6807131280388979
+          },
+          "trash": {
+            "tp": 16,
+            "fp": 11,
+            "fn": 94,
+            "precision": 0.5925925925925926,
+            "recall": 0.14545454545454545,
+            "f1": 0.23357664233576642
+          }
+        }
+      },
+      {
+        "name": "EXP-021.02 PyTorch",
+        "sha256": "a52760568651de38055bf3cfbb43a89ea9eb876b6593df581a04e51ea260bb51",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 535,
+          "fp": 167,
+          "fn": 420,
+          "precision": 0.7621082621082621,
+          "recall": 0.5602094240837696,
+          "f1": 0.6457453228726614
+        },
+        "sources": {
+          "TACO": {
+            "tp": 158,
+            "fp": 62,
+            "fn": 305,
+            "precision": 0.7181818181818181,
+            "recall": 0.3412526997840173,
+            "f1": 0.46266471449487556
+          },
+          "TrashNet": {
+            "tp": 377,
+            "fp": 105,
+            "fn": 115,
+            "precision": 0.7821576763485477,
+            "recall": 0.766260162601626,
+            "f1": 0.7741273100616016
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 56,
+            "fp": 19,
+            "fn": 58,
+            "precision": 0.7466666666666667,
+            "recall": 0.49122807017543857,
+            "f1": 0.5925925925925926
+          },
+          "metal": {
+            "tp": 57,
+            "fp": 20,
+            "fn": 89,
+            "precision": 0.7402597402597403,
+            "recall": 0.3904109589041096,
+            "f1": 0.5112107623318386
+          },
+          "paper": {
+            "tp": 199,
+            "fp": 49,
+            "fn": 50,
+            "precision": 0.8024193548387096,
+            "recall": 0.7991967871485943,
+            "f1": 0.8008048289738431
+          },
+          "plastic": {
+            "tp": 209,
+            "fp": 72,
+            "fn": 127,
+            "precision": 0.7437722419928826,
+            "recall": 0.6220238095238095,
+            "f1": 0.6774716369529984
+          },
+          "trash": {
+            "tp": 14,
+            "fp": 7,
+            "fn": 96,
+            "precision": 0.6666666666666666,
+            "recall": 0.12727272727272726,
+            "f1": 0.21374045801526717
+          }
+        }
+      },
+      {
+        "name": "EXP-021.03 PyTorch",
+        "sha256": "0b0f4cccc6617e0551335cb61e1b5e12a21e5b9a1290528c58e6057da3cc90ca",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 240,
+          "fp": 204,
+          "fn": 715,
+          "precision": 0.5405405405405406,
+          "recall": 0.2513089005235602,
+          "f1": 0.3431022158684775
+        },
+        "sources": {
+          "TACO": {
+            "tp": 35,
+            "fp": 62,
+            "fn": 428,
+            "precision": 0.36082474226804123,
+            "recall": 0.0755939524838013,
+            "f1": 0.125
+          },
+          "TrashNet": {
+            "tp": 205,
+            "fp": 142,
+            "fn": 287,
+            "precision": 0.590778097982709,
+            "recall": 0.4166666666666667,
+            "f1": 0.48867699642431467
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 8,
+            "fp": 16,
+            "fn": 106,
+            "precision": 0.3333333333333333,
+            "recall": 0.07017543859649122,
+            "f1": 0.11594202898550725
+          },
+          "metal": {
+            "tp": 74,
+            "fp": 125,
+            "fn": 72,
+            "precision": 0.37185929648241206,
+            "recall": 0.5068493150684932,
+            "f1": 0.4289855072463768
+          },
+          "paper": {
+            "tp": 96,
+            "fp": 25,
+            "fn": 153,
+            "precision": 0.7933884297520661,
+            "recall": 0.3855421686746988,
+            "f1": 0.518918918918919
+          },
+          "plastic": {
+            "tp": 61,
+            "fp": 36,
+            "fn": 275,
+            "precision": 0.6288659793814433,
+            "recall": 0.18154761904761904,
+            "f1": 0.2817551963048499
+          },
+          "trash": {
+            "tp": 1,
+            "fp": 2,
+            "fn": 109,
+            "precision": 0.3333333333333333,
+            "recall": 0.00909090909090909,
+            "f1": 0.017699115044247787
+          }
+        }
+      },
+      {
+        "name": "EXP-022.00 PyTorch",
+        "sha256": "39ca5c14d9d769b8e41170ee66543fa2f33c68d31624d0f0550ea2070ef4b53b",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 766,
+          "fp": 60,
+          "fn": 189,
+          "precision": 0.927360774818402,
+          "recall": 0.8020942408376963,
+          "f1": 0.8601909039865244
+        },
+        "sources": {
+          "TACO": {
+            "tp": 307,
+            "fp": 45,
+            "fn": 156,
+            "precision": 0.8721590909090909,
+            "recall": 0.6630669546436285,
+            "f1": 0.7533742331288343
+          },
+          "TrashNet": {
+            "tp": 459,
+            "fp": 15,
+            "fn": 33,
+            "precision": 0.9683544303797469,
+            "recall": 0.9329268292682927,
+            "f1": 0.9503105590062112
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 92,
+            "fp": 5,
+            "fn": 22,
+            "precision": 0.9484536082474226,
+            "recall": 0.8070175438596491,
+            "f1": 0.8720379146919431
+          },
+          "metal": {
+            "tp": 116,
+            "fp": 19,
+            "fn": 30,
+            "precision": 0.8592592592592593,
+            "recall": 0.7945205479452054,
+            "f1": 0.8256227758007118
+          },
+          "paper": {
+            "tp": 219,
+            "fp": 9,
+            "fn": 30,
+            "precision": 0.9605263157894737,
+            "recall": 0.8795180722891566,
+            "f1": 0.9182389937106918
+          },
+          "plastic": {
+            "tp": 288,
+            "fp": 12,
+            "fn": 48,
+            "precision": 0.96,
+            "recall": 0.8571428571428571,
+            "f1": 0.9056603773584906
+          },
+          "trash": {
+            "tp": 51,
+            "fp": 15,
+            "fn": 59,
+            "precision": 0.7727272727272727,
+            "recall": 0.4636363636363636,
+            "f1": 0.5795454545454546
+          }
+        }
+      },
+      {
+        "name": "EXP-020 pilot ONNX",
+        "sha256": "1136482f084990f2b75b4b3c7870b3dca347b7a53ec7f9da1f87716dc5a05a48",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 597,
+          "fp": 160,
+          "fn": 358,
+          "precision": 0.7886393659180978,
+          "recall": 0.625130890052356,
+          "f1": 0.697429906542056
+        },
+        "sources": {
+          "TACO": {
+            "tp": 199,
+            "fp": 81,
+            "fn": 264,
+            "precision": 0.7107142857142857,
+            "recall": 0.4298056155507559,
+            "f1": 0.5356662180349933
+          },
+          "TrashNet": {
+            "tp": 398,
+            "fp": 79,
+            "fn": 94,
+            "precision": 0.8343815513626834,
+            "recall": 0.8089430894308943,
+            "f1": 0.8214654282765738
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 69,
+            "fp": 13,
+            "fn": 45,
+            "precision": 0.8414634146341463,
+            "recall": 0.6052631578947368,
+            "f1": 0.7040816326530612
+          },
+          "metal": {
+            "tp": 79,
+            "fp": 25,
+            "fn": 67,
+            "precision": 0.7596153846153846,
+            "recall": 0.541095890410959,
+            "f1": 0.632
+          },
+          "paper": {
+            "tp": 186,
+            "fp": 29,
+            "fn": 63,
+            "precision": 0.8651162790697674,
+            "recall": 0.7469879518072289,
+            "f1": 0.8017241379310345
+          },
+          "plastic": {
+            "tp": 242,
+            "fp": 68,
+            "fn": 94,
+            "precision": 0.7806451612903226,
+            "recall": 0.7202380952380952,
+            "f1": 0.7492260061919505
+          },
+          "trash": {
+            "tp": 21,
+            "fp": 25,
+            "fn": 89,
+            "precision": 0.45652173913043476,
+            "recall": 0.19090909090909092,
+            "f1": 0.2692307692307692
+          }
+        }
+      },
+      {
+        "name": "mira_exp014.pt",
+        "sha256": "f7eece4fdf17f380c69f4a7ae61b0c67bf7b8ad14bbdcd40dc3d3d39c8307a83",
+        "images": 805,
+        "supports": {
+          "glass": 114,
+          "metal": 146,
+          "paper": 249,
+          "plastic": 336,
+          "trash": 110
+        },
+        "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+        "conf": 0.5,
+        "imgsz": 640,
+        "torch": "2.9.1+cpu",
+        "ultralytics": "8.4.222",
+        "all": {
+          "tp": 766,
+          "fp": 62,
+          "fn": 189,
+          "precision": 0.9251207729468599,
+          "recall": 0.8020942408376963,
+          "f1": 0.8592260235558048
+        },
+        "sources": {
+          "TACO": {
+            "tp": 304,
+            "fp": 47,
+            "fn": 159,
+            "precision": 0.8660968660968661,
+            "recall": 0.6565874730021598,
+            "f1": 0.7469287469287469
+          },
+          "TrashNet": {
+            "tp": 462,
+            "fp": 15,
+            "fn": 30,
+            "precision": 0.9685534591194969,
+            "recall": 0.9390243902439024,
+            "f1": 0.9535603715170279
+          }
+        },
+        "materials": {
+          "glass": {
+            "tp": 99,
+            "fp": 9,
+            "fn": 15,
+            "precision": 0.9166666666666666,
+            "recall": 0.868421052631579,
+            "f1": 0.8918918918918919
+          },
+          "metal": {
+            "tp": 118,
+            "fp": 14,
+            "fn": 28,
+            "precision": 0.8939393939393939,
+            "recall": 0.8082191780821918,
+            "f1": 0.8489208633093526
+          },
+          "paper": {
+            "tp": 219,
+            "fp": 12,
+            "fn": 30,
+            "precision": 0.948051948051948,
+            "recall": 0.8795180722891566,
+            "f1": 0.9125
+          },
+          "plastic": {
+            "tp": 279,
+            "fp": 13,
+            "fn": 57,
+            "precision": 0.9554794520547946,
+            "recall": 0.8303571428571429,
+            "f1": 0.8885350318471338
+          },
+          "trash": {
+            "tp": 51,
+            "fp": 14,
+            "fn": 59,
+            "precision": 0.7846153846153846,
+            "recall": 0.4636363636363636,
+            "f1": 0.5828571428571429
+          }
+        }
+      }
+    ],
+    "failed_artifacts": {},
+    "not_yet_scored": [
+      "mira_detector_wild_int8.tflite",
+      "mira_exp006.pt",
+      "mira_exp006_int8.tflite",
+      "mira_exp009_int8.tflite",
+      "mira_exp011.pt",
+      "mira_exp011_int8.tflite",
+      "mira_exp013.pt",
+      "mira_exp013_int8.tflite",
+      "mira_exp014_int8.tflite",
+      "mira_exp015.pt",
+      "mira_exp015_int8.tflite",
+      "mira_exp016.pt",
+      "mira_exp016_int8.tflite",
+      "mira_exp017.onnx",
+      "mira_exp017.pt",
+      "mira_exp017_int8.tflite",
+      "mira_exp018.onnx",
+      "mira_exp018.pt",
+      "mira_exp018_int8.tflite",
+      "mira_exp019.onnx",
+      "mira_exp019.pt",
+      "mira_exp019_int8_320.tflite",
+      "mira_exp019_int8_640.tflite"
+    ]
+  }
 }
