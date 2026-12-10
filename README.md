@@ -34,6 +34,7 @@ I started with a custom CNN and MobileNetV2, then moved to YOLOv8n and YOLO11n b
 EXP-019 repeated EXP-018 on that validation set; its 1,375-image reserved test split was **not** evaluated. The earlier baseline is not a head-to-head result on the later split. These scores don’t establish accuracy on household waste in the wild or on a physical sorter. Crumpled paper, cans seen from their opening, overlapping objects and unfamiliar conditions can all trip up the models. EXP-014 is still the live-demo default, not a claim that it wins on an independent test.
 
 See [the experiment log](results/experiments_log.md) for setup, per-class numbers and export results. The training images are not stored in Git; [dataset origins and licensing](docs/DATASET_ORIGINS.md) are documented separately.
+- [Current checkpoints and Phase B replay](results/phase_b_current_models.md)
 
 ## Compare two models from the current source
 

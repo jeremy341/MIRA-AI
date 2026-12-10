@@ -56,6 +56,8 @@ The July raw file has three ground-truth totals: EXP-006 PyTorch 955, its INT8 e
 
 The two published EXP‑018/019 PyTorch files use identical model tensors, so matching scores are expected. See the coverage notes below for unavailable checkpoints.
 
+See [current checkpoint provenance and replay status](phase_b_current_models.md) for EXP-020 through EXP-022.00.
+
 ## Method and coverage
 
 - Replayed on 2026-11-30. The reconstructed `mira_v2` split has 313 TACO photos and 492 TrashNet photos, selected using the historical seed-42 recipe and the order of the [canonical TrashNet archive](https://github.com/garythung/trashnet). The class supports in MIRA order are glass 114, metal 146, paper 249, plastic 336, trash 110.
