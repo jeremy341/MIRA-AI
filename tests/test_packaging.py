@@ -71,6 +71,25 @@ def test_package_data_patterns_exist_on_disk():
             assert any(path.is_file() for path in package_dir.glob(pattern)), f"No files for {package}: {pattern}"
 
 
+def test_exp020_is_a_bundled_selectable_pt_model_without_changing_the_default(monkeypatch, tmp_path):
+    import yaml
+
+    from mira import model_store
+    from mira.cli.inference import AVAILABLE_MODELS
+
+    monkeypatch.setattr(model_store, "DETECTION_DIR", tmp_path)
+    monkeypatch.setenv("MIRA_MODELS_DIR", str(tmp_path))
+    path = model_store.find_model("EXP-020")
+    assert path == model_store.bundled_models_dir() / "mira_exp020.pt"
+    assert AVAILABLE_MODELS[path.name]["category"] == "detection"
+    assert model_store.DEFAULT_MODEL == "mira_exp019"
+    metadata = yaml.safe_load(path.with_suffix(".yaml").read_text(encoding="utf-8"))
+    assert metadata["model_file"] == path.name and metadata["input_size"] == 640
+    assert metadata["benchmark"]["images"] == 805
+    assert metadata["benchmark"]["tp"] == 771
+    assert not metadata.get("exports")
+
+
 def test_cli_help_does_not_import_optional_runtime_packages():
     code = r"""
 import builtins

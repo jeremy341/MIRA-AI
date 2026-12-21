@@ -63,6 +63,10 @@ AVAILABLE_MODELS = {
         "description": "EXP-018 ONNX export",
         "category": "detection",
     },
+    "mira_exp020.pt": {
+        "description": "EXP-020 (YOLO11n, selected .01 research checkpoint)",
+        "category": "detection",
+    },
     "mira_exp019.pt": {
         "description": "EXP-019 (YOLO11n, clean balanced repeatability run)",
         "category": "detection",

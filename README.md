@@ -21,6 +21,22 @@ mira live --model mira_exp014.pt
 
 Or run `mira dashboard` and open [127.0.0.1:8000](http://127.0.0.1:8000). Use **Detect** for the connected camera, or stop the live stream before choosing a JPEG or PNG (up to 8 MB and 16 megapixels). Still-photo detections do not count toward camera sessions. The dashboard also supports session history, CSV/JSON exports, a print-ready HTML report, video and image batches, and same-image model comparison.
 
+## Try the selected EXP-020 detector from this source checkout
+
+EXP-020 is the selected research model (`.01` weights). It scores **86.34%**
+material-presence micro-F1 on the same 805-photo post-training replay, not
+bounding-box mAP or real sorter accuracy. It is included as a selectable
+PyTorch model in the 2.0.0rc2 source build; the stable PyPI demo above is unchanged.
+
+```bash
+git lfs pull
+python -m pip install ".[torch]"
+mira detect photo.jpg --model exp020 --conf 0.50
+```
+
+See the [EXP-020 checkpoint record](results/EXP-020/MODEL.md) for training,
+source counts, limitations and the distinction from the old EXP-020 pilot.
+
 ## What I measured
 
 I started with a custom CNN and MobileNetV2, then moved to YOLOv8n and YOLO11n because the project needed bounding boxes, not just one label per picture. Combining more data brought in incompatible labels and setups, so I cleaned the classes and tried a more balanced training set.
@@ -67,4 +83,4 @@ The current checkout adds a [Python API](docs/guides/python-api.md), [command-li
 
 I used AI tools for parts of the coding and debugging. The problem choice, dataset experiments, model comparisons and decisions about what worked were my own.
 
-[MIT license](LICENSE)
+[MIT source license](LICENSE) · [Model weight notices](MODEL-LICENSES.md)

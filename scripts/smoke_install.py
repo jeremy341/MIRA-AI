@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import subprocess
 import sys
@@ -32,10 +33,15 @@ def _venv_python(environment: Path) -> Path:
 def _check_wheel(wheel: Path) -> None:
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
+        exp020 = "mira/assets/models/detection/mira_exp020.pt"
+        expected = "5907854445a080e004be0d720936353676d9c64e83909ba773e697a89b7dde63"
+        if exp020 not in names or hashlib.sha256(archive.read(exp020)).hexdigest() != expected:
+            raise RuntimeError("The wheel must contain the selected EXP-020 checkpoint, not an LFS pointer.")
 
     required = {
         "mira/assets/models/detection/mira_exp019.onnx",
         "mira/assets/models/detection/mira_exp019.yaml",
+        "mira/assets/models/detection/mira_exp020.yaml",
         "mira/py.typed",
     }
     missing = required - names
@@ -102,8 +108,10 @@ def main() -> None:
             (["doctor"], "mira doctor"),
         ):
             completed = _run([str(mira), *args], label=label, cwd=temp_root, env=env)
-            if args == ["models"] and "mira_exp019.onnx" not in completed.stdout:
-                raise RuntimeError("mira models did not list the bundled ONNX model.")
+            if args == ["models"]:
+                for bundled in ("mira_exp019.onnx", "mira_exp020.pt"):
+                    if bundled not in completed.stdout:
+                        raise RuntimeError(f"mira models did not list {bundled}.")
 
         image_dir = temp_root / "images"
         image_dir.mkdir()

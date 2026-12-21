@@ -7,8 +7,8 @@ name = "mira-ai"
 dynamic = ["version"]
 description = "Machine Intelligence for Recycling Automation: YOLO11 waste detection (glass, metal, paper, plastic, trash) with a live dashboard and CLI."
 authors = [{name = "Jeremy Darko"}]
-license = "MIT"
-license-files = ["LICENSE"]
+license = "MIT AND AGPL-3.0-only"
+license-files = ["LICENSE", "LICENSE-AGPL-3.0", "MODEL-LICENSES.md"]
 readme = "README.md"
 keywords = ["recycling", "edge-ai", "yolo", "yolo11", "object-detection", "computer-vision", "waste-sorting", "waste-detection", "tflite", "onnx"]
 classifiers = [
