@@ -71,6 +71,13 @@ def test_package_data_patterns_exist_on_disk():
             assert any(path.is_file() for path in package_dir.glob(pattern)), f"No files for {package}: {pattern}"
 
 
+def test_bundled_pytorch_weights_keep_defaults_and_exp020_without_exp018():
+    patterns = _metadata()["tool"]["setuptools"]["package-data"]["mira"]
+    package = ROOT / "mira"
+    pt_weights = {file.name for pattern in patterns for file in package.glob(pattern) if file.suffix == ".pt"}
+    assert pt_weights == {"mira_exp014.pt", "mira_exp019.pt", "mira_exp020.pt"}
+
+
 def test_exp020_is_a_bundled_selectable_pt_model_without_changing_the_default(monkeypatch, tmp_path):
     import yaml
 

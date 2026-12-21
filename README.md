@@ -9,7 +9,7 @@ I started MIRA to see if an ordinary camera could tell glass, metal, paper, plas
 
 ## Try the detector
 
-Install [`mira-ai` from PyPI](https://pypi.org/project/mira-ai/) with Python 3.11 or 3.12. The published package includes the EXP-014, EXP-018 and EXP-019 weights; you don’t need a Hugging Face account or separate weights download for the standard demo.
+Install [`mira-ai` from PyPI](https://pypi.org/project/mira-ai/) with Python 3.11 or 3.12. The stable 1.1.0 package includes the EXP-014, EXP-018 and EXP-019 weights; you don’t need a Hugging Face account or separate weights download for the standard demo.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -26,7 +26,9 @@ Or run `mira dashboard` and open [127.0.0.1:8000](http://127.0.0.1:8000). Use **
 EXP-020 is the selected research model (`.01` weights). It scores **86.34%**
 material-presence micro-F1 on the same 805-photo post-training replay, not
 bounding-box mAP or real sorter accuracy. It is included as a selectable
-PyTorch model in the 2.0.0rc2 source build; the stable PyPI demo above is unchanged.
+PyTorch model in the 2.0.0rc2 package; the stable PyPI demo above is unchanged.
+EXP-018 weights are not bundled in RC2. To use the historical checkpoint,
+run `mira pull exp018` before selecting it.
 
 ```bash
 git lfs pull

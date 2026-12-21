@@ -32,6 +32,10 @@ All notable changes to MIRA are recorded here. The format follows
   Material-presence micro-F1: 86.34% on the 805-photo Phase B replay.
   Use the Torch extra for inference. Existing defaults and EXP-019 ONNX are unchanged.
 
+### Changed
+- EXP-018 PyTorch weights are download-only in RC2 (`mira pull exp018`); the
+  checkpoint remains available for comparisons.
+
 ## [2.0.0rc1] (release candidate)
 
 ### Changed

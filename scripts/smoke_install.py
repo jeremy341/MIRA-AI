@@ -38,6 +38,9 @@ def _check_wheel(wheel: Path) -> None:
         if exp020 not in names or hashlib.sha256(archive.read(exp020)).hexdigest() != expected:
             raise RuntimeError("The wheel must contain the selected EXP-020 checkpoint, not an LFS pointer.")
 
+    if "mira/assets/models/detection/mira_exp018.pt" in names:
+        raise RuntimeError("Legacy EXP-018 weights must not be bundled in the wheel.")
+
     required = {
         "mira/assets/models/detection/mira_exp019.onnx",
         "mira/assets/models/detection/mira_exp019.yaml",

@@ -148,7 +148,7 @@ export const packageEn = {
   models: {
     researchLabel: "Selected checkpoint",
     researchNote: "EXP-020 uses the verified EXP-020.01 PyTorch weights. It is the selected model for the 805-photo replay, not an ONNX or TFLite release.",
-    releaseCandidateNote: "The planned 2.0.0rc2 build adds EXP-020 as a selectable PyTorch checkpoint with the torch extra. Stable PyPI 1.1.0 does not bundle it; the default model has not changed.",
+    releaseCandidateNote: "The planned 2.0.0rc2 build adds EXP-020 as a selectable PyTorch checkpoint with the torch extra. Stable PyPI 1.1.0 does not bundle it; the default model has not changed. In RC2, use mira pull exp018 to get the older EXP-018 separately.",
     checkpointCommandIntro: "Once you have the checkpoint and PyTorch support, select it explicitly:",
     modelRepositoryLink: "Browse the model repository on Hugging Face",
     researchLink: "EXP-020 split and benchmark",

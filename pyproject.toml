@@ -98,12 +98,17 @@ version = {attr = "mira.version.__version__"}
 "mira" = [
     "py.typed",
     "assets/*.yaml",
-    "assets/models/detection/*.pt",
+    "assets/models/detection/mira_exp014.pt",
+    "assets/models/detection/mira_exp019.pt",
+    "assets/models/detection/mira_exp020.pt",
     "assets/models/detection/*.yaml",
     "assets/models/detection/*.onnx",
 ]
 "mira.dashboard" = ["frontend/**/*", "frontend/dist/**/*"]
 "mira.dashboard.backend.v1" = ["migrations/*.sql"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*mira_exp018.pt", "assets/models/detection/mira_exp018.pt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
