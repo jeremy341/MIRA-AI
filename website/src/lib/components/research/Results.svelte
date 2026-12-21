@@ -10,6 +10,7 @@
   import Stat from '../Stat.svelte';
   import BarRows, { type BarRowData } from './BarRows.svelte';
   import ClassBars, { type ClassBarRow } from './ClassBars.svelte';
+  import Exp020Summary from './Exp020Summary.svelte';
   import { fill, type SectionProps } from './context';
   import NumChapter from './NumChapter.svelte';
   import ScrollRegion from './ScrollRegion.svelte';
@@ -60,6 +61,8 @@
   <Prose>
     <p><Rich text={fill(vars, r.p1)} {lang} /></p>
   </Prose>
+
+  <Exp020Summary {lang} copy={t.exp020} {vars} />
 
   <div class="mt-10 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-16">
     <Figure id="fig-1" n={1} label={common.figure}>

@@ -22,17 +22,30 @@ export type ExperimentCopy = {
 export const en = {
   meta: {
     title: "Research",
-    description:
-      "A student report on the MIRA waste detector: 19 experiments, the datasets, per-class results, real photos and failures, export for small devices and honest limits. Validation scores only.",
+    description: "MIRA experimental results through EXP-020, including the 805-photo frozen replay, historical validation, training data and testing limits.",
+  },
+  exp020: {
+    title: "EXP-020: selected research checkpoint",
+    subtitle: "YOLO11n, using the verified EXP-020.01 PyTorch weights.",
+    counts: {
+      train: "Training",
+      dev: "Development",
+      benchmark: "Frozen benchmark",
+    },
+    method: "Micro-F1: {exp020F1}. Scored for material presence per image at {exp020Conf} confidence and {exp020Size} px. This is not a box mAP score or a test on a real sorter.",
+    selection: ".05 scored {exp020AltF1} but produced three more false positives. I kept .01 as the main model. The packaged default has not changed.",
+    compare: "Compare model runs in the graph",
+    indexNote: "Selected research checkpoint",
+    pilotLabel: "Legacy Roboflow-weighted pilot",
+    datasetLink: "See the current EXP-020 training, development and benchmark splits.",
   },
   head: {
     eyebrow: "Research report",
-    title: "Nineteen experiments on telling waste apart",
+    title: "How MIRA learned to tell waste apart",
     subtitle: "What I tried, what worked, and what I still cannot say.",
-    byline: "MIRA, a one-student project for Jugend forscht 2027. Experiments from June to July 2026.",
+    byline: "MIRA, a student project for Jugend forscht 2027. Experiments from June to December 2026.",
     abstractLabel: "Abstract",
-    abstract:
-      "I trained models to find glass, metal, paper, plastic and trash in camera images. Over 19 experiments, from a three-layer CNN to YOLO11n, the lesson was about data. Pooling three sources scored {exp014} mAP50 (EXP-014), and pooling all four {exp017} (EXP-017). A smaller, cleaned and class-balanced set scored {exp018} (EXP-018), and {exp019} when I repeated the run (EXP-019). Plastic is the weak class, with a recall of {plasticRecall}. All of this is validation scores on photos, not a test with a real camera, and the two runs used different validation splits. The model has not run on a Raspberry Pi, and the sorting robot does not exist yet.",
+    abstract: "I started with a three-layer CNN and moved to YOLO11n to recognise glass, metal, paper, plastic and trash. EXP-020 (.01 weights) scored {exp020F1} material-presence micro-F1 on a frozen {exp020Replay}-photo replay. Earlier EXP-018 and EXP-019 runs reached {exp018} and {exp019} mAP50 on the same {val}-photo tabletop validation split. Those are different metrics on different data. Neither establishes accuracy on a real sorter.",
     contentsLabel: "Sections",
     contents: {
       question: "Question and setup",
@@ -54,7 +67,7 @@ export const en = {
       question: "The question, the five classes and how the scores are measured.",
       tried: "The four models and the datasets I tried, and why more data did not help.",
       results: "The headline score, the per-class table and where plastic goes wrong.",
-      runs: "All 19 experiments in one table, with setup and score.",
+      runs: "All recorded experiments in one table, with setup and score.",
       photos: "Real photos with the model's boxes, and the cases where it fails.",
       edge: "Export for small devices, and what has not been measured yet.",
       limits: "What the numbers do not show, and what comes next.",
@@ -166,7 +179,7 @@ export const en = {
     chartAriaB: "Bar chart of mAP50 for the twelve scored detector runs.",
     chartCaption:
       "Headline score of every scored run. The dark bars are the clean-data runs, EXP-018 and EXP-019. Stage A runs used four classes without trash.",
-    tableCaption: "All 19 recorded experiments, plus EXP-020, which is planned and has not run.",
+    tableCaption: "The 19 historical experiments, the selected EXP-020 checkpoint and the archived pilot configuration. Metrics and splits are labeled separately.",
     filterLabel: "Show",
     filters: { all: "All", A: "Stage A", B: "Stage B" },
     filterStatus: "Showing {shown} of {total} rows.",
@@ -179,10 +192,10 @@ export const en = {
     scoredOn: "Scored on",
     images: "{n} images",
     caveatLabel: "Caveat",
-    planned: "planned, not run",
+    planned: "historical configuration",
     plannedSetup: "YOLO11n. Roboflow 70%, TACO 20%, dmedhi 5%, TrashNet 5%.",
-    plannedNote: "No result exists. Only the configuration is written (section 7).",
-    plannedSplit: "Not evaluated yet",
+    plannedNote: "No comparable pilot score is reported here (section 7).",
+    plannedSplit: "Historical split, not the current replay",
     exportKind: "export",
     logLink: "Read the full experiment log on GitHub",
   },
@@ -242,10 +255,10 @@ export const en = {
       "Run the independent test split of {test} images.",
       "Measure speed and accuracy of the TFLite exports on a Raspberry Pi.",
     ],
-    plannedTitle: "EXP-020: planned, not run",
+    plannedTitle: "Legacy Roboflow-weighted pilot",
     plannedIntro:
-      "EXP-020 changes only how the sources are weighted. It uses the same architecture and the same recorded settings as EXP-019. It has a configuration file and no result.",
-    plannedCaption: "The planned configuration of EXP-020. There is no score because it has not been trained.",
+      "This historical configuration weights sources differently while retaining the settings of EXP-019. It is not the selected EXP-020 checkpoint; no comparable score from this pilot is reported here.",
+    plannedCaption: "Historical Roboflow pilot configuration. Not the current EXP-020 split.",
     plannedLabel: "Scrolls sideways on small screens",
     plannedRows: {
       model: "Model",
@@ -266,7 +279,7 @@ export const en = {
   },
   data: {
     title: "Data and reproducibility",
-    p1: "The datasets are not in the repository. [Dataset origins]({originsUrl}) lists where to download each one, with licences. All 19 experiments are in the [experiment log]({logUrl}) with their settings and limitations. The trained models are on [Hugging Face]({hfUrl}) and the code is on [GitHub]({githubUrl}). The [package](/package) ships the weights of EXP-014, EXP-018 and EXP-019.",
+    p1: "The datasets are not in the repository. [Dataset origins]({originsUrl}) lists where to download each one, with licences. The historical runs and EXP-020 are in the [experiment log]({logUrl}) with their settings and limitations. The trained models are on [Hugging Face]({hfUrl}) and the code is on [GitHub]({githubUrl}). The [package page](/package#models) distinguishes stable bundled weights from EXP-020.",
   },
   /** Copy for the bar charts and the index, keyed by experiment id. */
   experiments: {

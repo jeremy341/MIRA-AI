@@ -7,9 +7,9 @@
   import HomeSection from './HomeSection.svelte';
 
   /**
-   * The 3D experiment landscape: all documented experiments as a bar chart. The chart falls back to flat bars when
+   * Original experiment sequence, scored only on the frozen 805-photo benchmark. The chart falls back to flat bars when
    * WebGL is missing, the screen is narrow or the viewer prefers reduced motion, and the same numbers are always
-   * available as a table.
+   * available without WebGL.
    */
   let { lang, dict }: { lang: Locale; dict: Dictionary } = $props();
 
@@ -61,7 +61,10 @@
       <ExperimentLandscape {rows} {lang} {labels} />
     {/key}
 
-    <figcaption class="mt-4 text-[0.875rem] leading-snug text-ink-soft">{l.caption}</figcaption>
+    <figcaption class="mt-4 text-[0.875rem] leading-snug text-ink-soft">
+      {l.caption}
+      <a class="ml-1 underline" href="https://github.com/jeremy341/MIRA-AI/blob/41152dba95673ad6c4e898052349718c333f8390/results/phase_b_current_models.md">{l.benchmarkSource}</a>
+    </figcaption>
   </figure>
 </HomeSection>
 

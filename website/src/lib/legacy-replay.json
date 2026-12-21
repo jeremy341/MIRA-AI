@@ -1,0 +1,538 @@
+{
+  "EXP-001": {
+    "mode": "keras",
+    "artifact": "mira_classifier_baseline.keras",
+    "sha256": "e446bb97756cc5527eeb42c163e5a06ac29bf32b166d017ad56f8bb6b6d6c921",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "874dc4e:models/classifier/mira_classifier_baseline.keras",
+    "engine": "2.22.0",
+    "input": [
+      180,
+      180
+    ],
+    "policy": "native center crop; softmax; top-1 at confidence >= .50; cannot predict trash",
+    "all": {
+      "tp": 234,
+      "fp": 478,
+      "fn": 721,
+      "micro_f1": 0.28074385122975404
+    },
+    "TACO": {
+      "tp": 143,
+      "fp": 161,
+      "fn": 320,
+      "micro_f1": 0.3728813559322034
+    },
+    "TrashNet": {
+      "tp": 91,
+      "fp": 317,
+      "fn": 401,
+      "micro_f1": 0.20222222222222222
+    },
+    "by_material": {
+      "glass": {
+        "tp": 61,
+        "fp": 272,
+        "fn": 53,
+        "micro_f1": 0.27293064876957496
+      },
+      "metal": {
+        "tp": 16,
+        "fp": 62,
+        "fn": 130,
+        "micro_f1": 0.14285714285714285
+      },
+      "paper": {
+        "tp": 6,
+        "fp": 27,
+        "fn": 243,
+        "micro_f1": 0.0425531914893617
+      },
+      "plastic": {
+        "tp": 151,
+        "fp": 117,
+        "fn": 185,
+        "micro_f1": 0.5
+      },
+      "trash": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 110,
+        "micro_f1": 0.0
+      }
+    }
+  },
+  "EXP-002": {
+    "mode": "keras",
+    "artifact": "mira_classifier_transfer.keras",
+    "sha256": "ef69a1d51b01a5e12eb92b36a45c777285d025c109beadbf71297dc5caf7305e",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "874dc4e:models/classifier/mira_classifier_transfer.keras",
+    "engine": "2.22.0",
+    "input": [
+      224,
+      224
+    ],
+    "policy": "native center crop; softmax; top-1 at confidence >= .50; cannot predict trash",
+    "all": {
+      "tp": 253,
+      "fp": 284,
+      "fn": 702,
+      "micro_f1": 0.339142091152815
+    },
+    "TACO": {
+      "tp": 52,
+      "fp": 162,
+      "fn": 411,
+      "micro_f1": 0.1536189069423929
+    },
+    "TrashNet": {
+      "tp": 201,
+      "fp": 122,
+      "fn": 291,
+      "micro_f1": 0.49325153374233127
+    },
+    "by_material": {
+      "glass": {
+        "tp": 35,
+        "fp": 76,
+        "fn": 79,
+        "micro_f1": 0.3111111111111111
+      },
+      "metal": {
+        "tp": 2,
+        "fp": 6,
+        "fn": 144,
+        "micro_f1": 0.025974025974025976
+      },
+      "paper": {
+        "tp": 162,
+        "fp": 159,
+        "fn": 87,
+        "micro_f1": 0.5684210526315789
+      },
+      "plastic": {
+        "tp": 54,
+        "fp": 43,
+        "fn": 282,
+        "micro_f1": 0.24942263279445728
+      },
+      "trash": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 110,
+        "micro_f1": 0.0
+      }
+    }
+  },
+  "EXP-003": {
+    "mode": "keras",
+    "artifact": "mira_classifier_tuned.keras",
+    "sha256": "064af1b34489e7259a177564590bde0f25a9a29f069256188269936d1a1e613b",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "874dc4e:models/classifier/mira_classifier_tuned.keras",
+    "engine": "2.22.0",
+    "input": [
+      224,
+      224
+    ],
+    "policy": "native center crop; softmax; top-1 at confidence >= .50; cannot predict trash",
+    "all": {
+      "tp": 274,
+      "fp": 315,
+      "fn": 681,
+      "micro_f1": 0.3549222797927461
+    },
+    "TACO": {
+      "tp": 63,
+      "fp": 146,
+      "fn": 400,
+      "micro_f1": 0.1875
+    },
+    "TrashNet": {
+      "tp": 211,
+      "fp": 169,
+      "fn": 281,
+      "micro_f1": 0.48394495412844035
+    },
+    "by_material": {
+      "glass": {
+        "tp": 40,
+        "fp": 107,
+        "fn": 74,
+        "micro_f1": 0.3065134099616858
+      },
+      "metal": {
+        "tp": 41,
+        "fp": 86,
+        "fn": 105,
+        "micro_f1": 0.30036630036630035
+      },
+      "paper": {
+        "tp": 122,
+        "fp": 76,
+        "fn": 127,
+        "micro_f1": 0.5458612975391499
+      },
+      "plastic": {
+        "tp": 71,
+        "fp": 46,
+        "fn": 265,
+        "micro_f1": 0.31346578366445915
+      },
+      "trash": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 110,
+        "micro_f1": 0.0
+      }
+    }
+  },
+  "EXP-004": {
+    "mode": "classifier-int8",
+    "artifact": "mira_classifier_int8.tflite",
+    "sha256": "da9598dc96fa5feade034c397299806beb1bd011616af6f10c7cd3f7311feb37",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "874dc4e:models/classifier/mira_classifier_int8.tflite",
+    "engine": "2.22.0",
+    "input": [
+      224,
+      224
+    ],
+    "policy": "native center crop; softmax; top-1 at confidence >= .50; cannot predict trash",
+    "all": {
+      "tp": 281,
+      "fp": 315,
+      "fn": 674,
+      "micro_f1": 0.3623468729851709
+    },
+    "TACO": {
+      "tp": 67,
+      "fp": 137,
+      "fn": 396,
+      "micro_f1": 0.20089955022488756
+    },
+    "TrashNet": {
+      "tp": 214,
+      "fp": 178,
+      "fn": 278,
+      "micro_f1": 0.4841628959276018
+    },
+    "by_material": {
+      "glass": {
+        "tp": 39,
+        "fp": 99,
+        "fn": 75,
+        "micro_f1": 0.30952380952380953
+      },
+      "metal": {
+        "tp": 42,
+        "fp": 97,
+        "fn": 104,
+        "micro_f1": 0.29473684210526313
+      },
+      "paper": {
+        "tp": 128,
+        "fp": 73,
+        "fn": 121,
+        "micro_f1": 0.5688888888888889
+      },
+      "plastic": {
+        "tp": 72,
+        "fp": 46,
+        "fn": 264,
+        "micro_f1": 0.31718061674008813
+      },
+      "trash": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 110,
+        "micro_f1": 0.0
+      }
+    }
+  },
+  "EXP-007": {
+    "mode": "detector-int8",
+    "artifact": "mira_exp006_int8.tflite",
+    "sha256": "5ff945a4eaac2638b89275966207cf18af6956f7dd4144f36bc07e9eb0d757ea",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "local model archive",
+    "torch": "2.13.0+cpu",
+    "ultralytics": "8.4.222",
+    "litert": "2.5.0",
+    "requested_imgsz": 320,
+    "tflite_input": [
+      1,
+      3,
+      320,
+      320
+    ],
+    "all": {
+      "tp": 419,
+      "fp": 226,
+      "fn": 536,
+      "micro_f1": 0.52375
+    },
+    "TACO": {
+      "tp": 50,
+      "fp": 215,
+      "fn": 413,
+      "micro_f1": 0.13736263736263737
+    },
+    "TrashNet": {
+      "tp": 369,
+      "fp": 11,
+      "fn": 123,
+      "micro_f1": 0.8463302752293578
+    },
+    "by_material": {
+      "glass": {
+        "tp": 81,
+        "fp": 3,
+        "fn": 33,
+        "micro_f1": 0.8181818181818182
+      },
+      "metal": {
+        "tp": 83,
+        "fp": 36,
+        "fn": 63,
+        "micro_f1": 0.6264150943396226
+      },
+      "paper": {
+        "tp": 163,
+        "fp": 179,
+        "fn": 86,
+        "micro_f1": 0.5516074450084603
+      },
+      "plastic": {
+        "tp": 74,
+        "fp": 3,
+        "fn": 262,
+        "micro_f1": 0.3583535108958838
+      },
+      "trash": {
+        "tp": 18,
+        "fp": 5,
+        "fn": 92,
+        "micro_f1": 0.2706766917293233
+      }
+    }
+  },
+  "EXP-009": {
+    "mode": "detector-int8",
+    "artifact": "mira_exp009_int8.tflite",
+    "sha256": "c43c2ebce183479306637bfab389307b099264e53fdce4f3f92a006cbbb9e787",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "local model archive",
+    "torch": "2.13.0+cpu",
+    "ultralytics": "8.4.222",
+    "litert": "2.5.0",
+    "requested_imgsz": 640,
+    "tflite_input": [
+      1,
+      3,
+      640,
+      640
+    ],
+    "all": {
+      "tp": 706,
+      "fp": 129,
+      "fn": 249,
+      "micro_f1": 0.788826815642458
+    },
+    "TACO": {
+      "tp": 326,
+      "fp": 43,
+      "fn": 137,
+      "micro_f1": 0.7836538461538461
+    },
+    "TrashNet": {
+      "tp": 380,
+      "fp": 86,
+      "fn": 112,
+      "micro_f1": 0.7933194154488518
+    },
+    "by_material": {
+      "glass": {
+        "tp": 96,
+        "fp": 19,
+        "fn": 18,
+        "micro_f1": 0.8384279475982532
+      },
+      "metal": {
+        "tp": 117,
+        "fp": 17,
+        "fn": 29,
+        "micro_f1": 0.8357142857142857
+      },
+      "paper": {
+        "tp": 170,
+        "fp": 18,
+        "fn": 79,
+        "micro_f1": 0.7780320366132724
+      },
+      "plastic": {
+        "tp": 290,
+        "fp": 56,
+        "fn": 46,
+        "micro_f1": 0.8504398826979472
+      },
+      "trash": {
+        "tp": 33,
+        "fp": 19,
+        "fn": 77,
+        "micro_f1": 0.4074074074074074
+      }
+    }
+  },
+  "EXP-010": {
+    "mode": "detector-int8",
+    "artifact": "mira_exp010_int8.tflite",
+    "sha256": "05c556f3a3495854b64d91c6d3985a35c427791cdf86fad3bf555353708c65e6",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "local model archive",
+    "torch": "2.13.0+cpu",
+    "ultralytics": "8.4.222",
+    "litert": "2.5.0",
+    "requested_imgsz": 320,
+    "tflite_input": [
+      1,
+      3,
+      320,
+      320
+    ],
+    "all": {
+      "tp": 401,
+      "fp": 66,
+      "fn": 554,
+      "micro_f1": 0.5639943741209564
+    },
+    "TACO": {
+      "tp": 39,
+      "fp": 7,
+      "fn": 424,
+      "micro_f1": 0.15324165029469547
+    },
+    "TrashNet": {
+      "tp": 362,
+      "fp": 59,
+      "fn": 130,
+      "micro_f1": 0.7929901423877328
+    },
+    "by_material": {
+      "glass": {
+        "tp": 78,
+        "fp": 7,
+        "fn": 36,
+        "micro_f1": 0.7839195979899497
+      },
+      "metal": {
+        "tp": 81,
+        "fp": 15,
+        "fn": 65,
+        "micro_f1": 0.6694214876033058
+      },
+      "paper": {
+        "tp": 125,
+        "fp": 13,
+        "fn": 124,
+        "micro_f1": 0.6459948320413437
+      },
+      "plastic": {
+        "tp": 116,
+        "fp": 27,
+        "fn": 220,
+        "micro_f1": 0.48434237995824636
+      },
+      "trash": {
+        "tp": 1,
+        "fp": 4,
+        "fn": 109,
+        "micro_f1": 0.017391304347826087
+      }
+    }
+  },
+  "EXP-012": {
+    "mode": "detector-int8",
+    "artifact": "mira_exp011_int8.tflite",
+    "sha256": "d64d83df5fc640d506eaec5f502e5559c7d9e286ff46c842e5bdc3546bfc7fa9",
+    "membership_sha256": "68ae9b18c5da99f853889e15b534447f099481704925dda0e7b4a119bf8f916a",
+    "images": 805,
+    "confidence": 0.5,
+    "provenance": "local model archive",
+    "torch": "2.13.0+cpu",
+    "ultralytics": "8.4.222",
+    "litert": "2.5.0",
+    "requested_imgsz": 320,
+    "tflite_input": [
+      1,
+      3,
+      320,
+      320
+    ],
+    "all": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 955,
+      "micro_f1": 0.0
+    },
+    "TACO": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 463,
+      "micro_f1": 0.0
+    },
+    "TrashNet": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 492,
+      "micro_f1": 0.0
+    },
+    "by_material": {
+      "glass": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 114,
+        "micro_f1": 0.0
+      },
+      "metal": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 146,
+        "micro_f1": 0.0
+      },
+      "paper": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 249,
+        "micro_f1": 0.0
+      },
+      "plastic": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 336,
+        "micro_f1": 0.0
+      },
+      "trash": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 110,
+        "micro_f1": 0.0
+      }
+    }
+  }
+}

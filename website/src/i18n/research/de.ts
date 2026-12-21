@@ -8,17 +8,30 @@ import type { ResearchDictionary } from "./en";
 export const de: ResearchDictionary = {
   meta: {
     title: "Forschung",
-    description:
-      "Ein Schülerbericht zum MIRA-Müllerkennungsmodell: 19 Experimente, die Datensätze, Ergebnisse pro Klasse, echte Fotos und Fehler, Export für kleine Geräte und ehrliche Grenzen. Nur Validierungsergebnisse.",
+    description: "MIRA-Experimente bis EXP-020: fester Benchmark mit 805 Fotos, frühere Validierung, Trainingsdaten und Grenzen der Auswertung.",
+  },
+  exp020: {
+    title: "EXP-020: ausgewählter Forschungsstand",
+    subtitle: "YOLO11n mit den überprüften PyTorch-Gewichten aus EXP-020.01.",
+    counts: {
+      train: "Training",
+      dev: "Entwicklung",
+      benchmark: "Fester Benchmark",
+    },
+    method: "Micro-F1: {exp020F1}. Bewertet wurde, welche Materialien pro Bild vorkommen, bei einer Konfidenzschwelle von {exp020Conf} und {exp020Size} px. Das ist weder eine Box-mAP noch ein Test an einer echten Sortieranlage.",
+    selection: ".05 erreichte {exp020AltF1}, lieferte aber drei zusätzliche Fehlalarme. Deshalb bleibt .01 das Hauptmodell. Der Standard im veröffentlichten Paket bleibt unverändert.",
+    compare: "Modellläufe im Diagramm vergleichen",
+    indexNote: "Ausgewählter Forschungsstand",
+    pilotLabel: "Früherer Pilot mit Roboflow-Schwerpunkt",
+    datasetLink: "Zur aktuellen Aufteilung von Training, Entwicklung und Benchmark für EXP-020.",
   },
   head: {
     eyebrow: "Forschungsbericht",
-    title: "Neunzehn Experimente, um Müll zu unterscheiden",
+    title: "Wie MIRA lernte, Müll zu unterscheiden",
     subtitle: "Was ich versucht habe, was funktioniert hat und was ich noch nicht sagen kann.",
-    byline: "MIRA, ein Ein-Personen-Projekt für Jugend forscht 2027. Experimente von Juni bis Juli 2026.",
+    byline: "MIRA, ein Schülerprojekt für Jugend forscht 2027. Experimente von Juni bis Dezember 2026.",
     abstractLabel: "Zusammenfassung",
-    abstract:
-      "Ich habe Modelle trainiert, die Glas, Metall, Papier, Kunststoff und Restmüll in Kamerabildern finden. In 19 Experimenten, von einem CNN mit drei Schichten bis zu YOLO11n, ging es vor allem um die Daten. Drei Quellen zusammenzuführen ergab {exp014} mAP50 (EXP-014), alle vier {exp017} (EXP-017). Ein kleinerer, bereinigter und nach Klassen ausbalancierter Datensatz kam auf {exp018} (EXP-018) und bei der Wiederholung auf {exp019} (EXP-019). Kunststoff ist die schwache Klasse, mit einer Trefferquote (Recall) von {plasticRecall}. Das sind alles Validierungswerte auf Fotos, kein Test mit einer echten Kamera, und beide Läufe nutzten verschiedene Validierungsdatensätze. Das Modell ist noch nicht auf einem Raspberry Pi gelaufen, und den Sortierroboter gibt es noch nicht.",
+    abstract: "Ich habe mit einem CNN mit drei Schichten begonnen und bin dann zu YOLO11n gewechselt, um Glas, Metall, Papier, Kunststoff und Restmüll zu erkennen. EXP-020 (.01-Gewichte) erreichte {exp020F1} Micro-F1 für vorhandene Materialien im festen Benchmark mit {exp020Replay} Fotos. EXP-018 und EXP-019 erreichten zuvor {exp018} bzw. {exp019} mAP50 auf denselben {val} Validierungsfotos unter Tischbedingungen. Das sind verschiedene Kennzahlen auf verschiedenen Daten. Keine davon zeigt, wie genau das Modell an einer echten Sortieranlage arbeitet.",
     contentsLabel: "Abschnitte",
     contents: {
       question: "Frage und Aufbau",
@@ -40,7 +53,7 @@ export const de: ResearchDictionary = {
       question: "Die Frage, die fünf Klassen und wie die Werte gemessen werden.",
       tried: "Die vier Modelle und die Datensätze, die ich probiert habe, und warum mehr Daten nicht halfen.",
       results: "Der Hauptwert, die Tabelle pro Klasse und wo Kunststoff schiefgeht.",
-      runs: "Alle 19 Experimente in einer Tabelle, mit Aufbau und Ergebnis.",
+      runs: "Alle erfassten Experimente in einer Tabelle, mit Aufbau und Ergebnis.",
       photos: "Echte Fotos mit den Boxen des Modells und die Fälle, in denen es scheitert.",
       edge: "Export für kleine Geräte und was noch nicht gemessen wurde.",
       limits: "Was die Zahlen nicht zeigen und was als Nächstes kommt.",
@@ -161,7 +174,7 @@ export const de: ResearchDictionary = {
     chartAriaB: "Balkendiagramm der mAP50 für die zwölf bewerteten Detektor-Läufe.",
     chartCaption:
       "Kernzahl jedes bewerteten Laufs. Die dunklen Balken sind die Läufe mit sauberen Daten, EXP-018 und EXP-019. Die Läufe der Stufe A nutzten vier Klassen ohne Restmüll.",
-    tableCaption: "Alle 19 dokumentierten Experimente, dazu EXP-020, das geplant und noch nicht gelaufen ist.",
+    tableCaption: "Die 19 früheren Experimente, der ausgewählte EXP-020-Modellstand und die archivierte Pilotkonfiguration. Metriken und Datensätze sind getrennt gekennzeichnet.",
     filterLabel: "Anzeigen",
     filters: { all: "Alle", A: "Stufe A", B: "Stufe B" },
     filterStatus: "{shown} von {total} Zeilen angezeigt.",
@@ -174,10 +187,10 @@ export const de: ResearchDictionary = {
     scoredOn: "Bewertet auf",
     images: "{n} Bildern",
     caveatLabel: "Einschränkung",
-    planned: "geplant, nicht gelaufen",
+    planned: "frühere Konfiguration",
     plannedSetup: "YOLO11n. Roboflow 70 %, TACO 20 %, dmedhi 5 %, TrashNet 5 %.",
     plannedNote: "Es gibt kein Ergebnis. Nur die Konfiguration ist geschrieben (Abschnitt 7).",
-    plannedSplit: "Noch nicht bewertet",
+    plannedSplit: "Frühere Aufteilung, nicht der aktuelle Benchmark",
     exportKind: "Export",
     logLink: "Das ganze Experiment-Protokoll auf GitHub lesen",
   },
@@ -238,10 +251,10 @@ export const de: ResearchDictionary = {
       "Den unabhängigen Testdatensatz mit {test} Bildern auswerten.",
       "Geschwindigkeit und Genauigkeit der TFLite-Exporte auf einem Raspberry Pi messen.",
     ],
-    plannedTitle: "EXP-020: geplant, nicht gelaufen",
+    plannedTitle: "Früherer Pilot mit Roboflow-Schwerpunkt",
     plannedIntro:
-      "EXP-020 ändert nur, wie die Quellen gewichtet werden. Es nutzt dieselbe Architektur und dieselben dokumentierten Einstellungen wie EXP-019. Es gibt eine Konfigurationsdatei, aber kein Ergebnis.",
-    plannedCaption: "Die geplante Konfiguration von EXP-020. Es gibt keine Bewertung, weil es nicht trainiert wurde.",
+      "Diese frühere Konfiguration gewichtet die Quellen anders und übernimmt die Einstellungen von EXP-019. Sie ist nicht der ausgewählte EXP-020-Modellstand; hier ist kein vergleichbarer Wert für den Pilotlauf angegeben.",
+    plannedCaption: "Frühere Roboflow-Pilotkonfiguration. Nicht die aktuelle EXP-020-Aufteilung.",
     plannedLabel: "Auf kleinen Bildschirmen seitlich scrollbar",
     plannedRows: {
       model: "Modell",
@@ -262,7 +275,7 @@ export const de: ResearchDictionary = {
   },
   data: {
     title: "Daten und Nachvollziehbarkeit",
-    p1: "Die Datensätze liegen nicht im Repository. Die [Herkunft der Datensätze]({originsUrl}) nennt, wo man jeden herunterladen kann, mit Lizenzen. Alle 19 Experimente stehen im [Experiment-Protokoll]({logUrl}) mit Einstellungen und Einschränkungen. Die trainierten Modelle liegen auf [Hugging Face]({hfUrl}), der Code auf [GitHub]({githubUrl}). Das [Paket](/package) enthält die Gewichte von EXP-014, EXP-018 und EXP-019.",
+    p1: "Die Datensätze liegen nicht im Repository. Die [Herkunft der Datensätze]({originsUrl}) nennt, wo man jeden herunterladen kann, mit Lizenzen. Die früheren Läufe und EXP-020 stehen im [Experiment-Protokoll]({logUrl}) mit Einstellungen und Einschränkungen. Die trainierten Modelle liegen auf [Hugging Face]({hfUrl}), der Code auf [GitHub]({githubUrl}). Die [Paketseite](/package#models) erklärt, welche Gewichte in der stabilen Version enthalten sind und wo EXP-020 verfügbar ist.",
   },
   experiments: {
     "EXP-001": {

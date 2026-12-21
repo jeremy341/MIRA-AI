@@ -1,9 +1,13 @@
 <script lang="ts">
   import type { Dictionary } from '$i18n';
-  import type { Locale } from '$i18n/config';
-  import { formatScoreLocale } from '$i18n/format';
+  import { localePath, type Locale } from '$i18n/config';
+  import { fmt, formatScoreLocale } from '$i18n/format';
+  import { researchVars } from '$i18n/research/vars';
+  import { HF_URL } from '$lib/site';
   import type { PackageCopy } from '$i18n/package';
   import Chapter from '../Chapter.svelte';
+  import CopyCommand from '../CopyCommand.svelte';
+  import ExtLink from '../ExtLink.svelte';
   import FigureCaption from '../FigureCaption.svelte';
   import MarginNote from '../MarginNote.svelte';
   import Prose from '../Prose.svelte';
@@ -21,6 +25,7 @@
   const GROUPS = ['bundled', 'separate'] as const;
 
   const m = $derived(t.models);
+  const benchmark = $derived(fmt(m.researchScore, researchVars(lang)));
   const rowsFor = (where: ModelRow['where']) => MODEL_ROWS.filter((row) => row.where === where);
 </script>
 
@@ -39,6 +44,22 @@
       <p><Rich text={m.p1} {lang} /></p>
     </Prose>
   </div>
+
+  <aside class="mt-6 rounded-xl border border-rule bg-tint p-4 sm:px-5">
+    <p class="font-mono text-[0.75rem] font-semibold tracking-wide text-brand-ink uppercase">{m.researchLabel}</p>
+    <code class="mt-1 block font-mono text-[0.875rem] font-semibold text-ink">mira_exp020.pt</code>
+    <p class="mt-1 text-[0.9375rem] leading-relaxed text-ink-soft">{m.researchNote}</p>
+    <p class="mt-1 text-[0.875rem] font-medium text-ink">{benchmark}</p>
+    <p class="mt-3 text-[0.875rem] leading-relaxed text-ink-soft">{m.releaseCandidateNote}</p>
+    <p class="mt-3 text-[0.875rem] leading-relaxed text-ink-soft">{m.checkpointCommandIntro}</p>
+    <CopyCommand command="mira live --model mira_exp020.pt" labels={dict.common.copy} class="mt-1" />
+    <ExtLink href={HF_URL} hint={dict.common.opensInNewTab} class="mt-3 mr-3 inline-block text-[0.875rem] font-semibold">
+      {m.modelRepositoryLink}
+    </ExtLink>
+    <a class="mt-1 inline-block text-[0.875rem] font-semibold text-brand-ink underline underline-offset-2" href={localePath(lang, '/research/results#exp020')}>
+      {m.researchLink}
+    </a>
+  </aside>
 
   <figure class="mt-8 min-w-0">
     <div class="card px-5 pt-2 pb-3 sm:px-6">

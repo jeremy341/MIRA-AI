@@ -189,7 +189,7 @@ describe("dataset, exports and planned run", () => {
     expect(FIELD_BENCHMARK.modelsTested).toBe(11);
   });
 
-  it("marks EXP-020 as planned with no results", () => {
+  it("keeps the legacy EXP-020 pilot separate and without a comparison score", () => {
     expect(PLANNED_EXPERIMENT.status).toBe("planned");
     expect(PLANNED_EXPERIMENT.sourceMix.reduce((sum, s) => sum + s.share, 0)).toBe(100);
     expect(Object.keys(PLANNED_EXPERIMENT)).not.toContain("result");

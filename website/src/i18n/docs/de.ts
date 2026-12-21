@@ -649,7 +649,7 @@ const trainEvaluate: DocPage = {
           "Die Befehle für Kaggle und Colab schreiben `<name>_kaggle.ipynb` oder `<name>_colab.ipynb` ins aktuelle Verzeichnis. Der Docker-Befehl schreibt einen Ordner `docker_<name>` mit `Dockerfile`, `docker-compose.yml`, `train.py` und `entrypoint.sh`. Mit `--output` wählen Sie einen anderen Pfad. Das Kaggle-Notebook sucht unter `/kaggle/input` nach einem angehängten Datensatz und erwartet darin `images/train` und `images/val`. Die Exportformate kommen aus `export.formats` der Experimentdatei.",
         ),
         p(
-          "`docs/EXP020_RUNBOOK.md` beschreibt EXP-020, das die Architektur von EXP-019 behält, aber Roboflow-Daten mit 70 % gewichtet. Führen Sie `py -3 scripts/run_exp020.py --prepare-only` aus, um den Datensatz zu bauen, oder `--train`, um zu bauen, zu trainieren und zu exportieren. Für EXP-020 ist noch kein Ergebnis festgehalten.",
+          "`py -3 scripts/run_exp020.py --prepare-only` rekonstruiert den früheren Pilotdatensatz mit Roboflow-Schwerpunkt. Der Befehl erzeugt nicht den ausgewählten EXP-020-Modellstand; dafür werden die geprüften PyTorch-Gewichte aus `EXP-020.01` verwendet. Ergebnisse und Herkunft stehen in `docs/EXP020_RUNBOOK.md`.",
         ),
       ],
     },
@@ -734,6 +734,7 @@ const models: DocPage = {
         p(
           `Das PyPI-Paket enthält diese drei Gewichtsdateien, jeweils mit einer Begleitdatei für die Metadaten. Weitere Experiment-Modelle und Exporte gibt es auf [Hugging Face](${HF_URL}). Sie sind optional, nichts in MIRA hängt von dieser Seite ab.`,
         ),
+        p("EXP-020 verwendet die Gewichte von EXP-020.01 und erreichte 86,34 % Micro-F1 für vorhandene Materialien im festen Benchmark mit 805 Fotos. Das ist kein Validierungs-mAP. Die stabile PyPI-Version 1.1.0 enthält die Gewichte nicht; der geplante Release Candidate 2.0.0rc2 bietet sie als auswählbares PyTorch-Modell. Verfügbarkeit und Modellauswahl stehen auf [der Paketseite](/package#models)."),
         table(
           "Im Wheel von mira-ai enthaltene Gewichte",
           ["Datei", "Experiment", "mAP50", "mAP50-95"],

@@ -634,7 +634,7 @@ const trainEvaluate: DocPage = {
           "The Kaggle and Colab commands write `<name>_kaggle.ipynb` or `<name>_colab.ipynb` in the current folder. The Docker command writes a `docker_<name>` folder with `Dockerfile`, `docker-compose.yml`, `train.py` and `entrypoint.sh`. Use `--output` to choose another path. The Kaggle notebook looks for an attached dataset under `/kaggle/input` and expects `images/train` and `images/val` inside it. Export formats come from the experiment file's `export.formats`.",
         ),
         p(
-          "`docs/EXP020_RUNBOOK.md` describes EXP-020, which keeps the EXP-019 architecture but weights Roboflow data at 70%. Run `py -3 scripts/run_exp020.py --prepare-only` to build the dataset, or `--train` to build, train and export. No result for EXP-020 is recorded yet.",
+          "`py -3 scripts/run_exp020.py --prepare-only` reconstructs the historical Roboflow-weighted pilot. It does not reconstruct the selected EXP-020 checkpoint, which uses the verified `EXP-020.01` PyTorch weights. See `docs/EXP020_RUNBOOK.md` for current results and provenance.",
         ),
       ],
     },
@@ -719,6 +719,7 @@ const models: DocPage = {
         p(
           `The PyPI package ships these three weights, each with a metadata sidecar. More experiment models and exports are on [Hugging Face](${HF_URL}); they are optional and nothing in MIRA depends on that site.`,
         ),
+        p("EXP-020 uses the EXP-020.01 weights and scored 86.34% material-presence micro-F1 on a frozen 805-photo benchmark. That is not validation mAP. Stable PyPI 1.1.0 does not bundle it; the planned 2.0.0rc2 build includes it as a selectable PyTorch model. See [the package page](/package#models) for availability and how to select it."),
         table(
           "Weights included in the mira-ai wheel",
           ["File", "Experiment", "mAP50", "mAP50-95"],

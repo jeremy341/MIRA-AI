@@ -82,7 +82,7 @@ const NOT_RECORDED_SIZE = "Validation split, size not recorded in the log";
 
 /**
  * Every experiment from EXP-001 to EXP-019, in log order.
- * EXP-020 is planned and lives in {@link PLANNED_EXPERIMENT}, not here.
+ * The legacy Roboflow pilot configuration is {@link PLANNED_EXPERIMENT}. The selected December EXP-020 replay is in exp020.ts.
  */
 export const EXPERIMENTS: readonly Experiment[] = [
   {
@@ -698,8 +698,8 @@ export const FIELD_BENCHMARK = {
 /* ------------------------------------------------------------------ */
 
 /**
- * EXP-020 is planned, not run. It has a config file but no results, so it is
- * kept apart from {@link EXPERIMENTS} and must never be shown with a score.
+ * Historical EXP-020 Roboflow pilot configuration. No comparable result is reported here.
+ * This is not the selected EXP-020.01 checkpoint documented in exp020.ts.
  * Source: `experiments/exp020_yolo11n_roboflow_dominant.yaml`.
  */
 export const PLANNED_EXPERIMENT = {

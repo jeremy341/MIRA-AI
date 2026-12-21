@@ -12,7 +12,7 @@
   import TableFigure from './TableFigure.svelte';
   import { TABLE, TBODY, TD, TD_LAST } from './table-styles';
 
-  /** 7. Limits and next steps, the inconsistencies I found in my own log, and EXP-020 (planned, not run). */
+  /** 7. Limits and next steps, the inconsistencies I found in my own log, and the historical Roboflow-weighted pilot. */
   let { lang, t, common, vars }: SectionProps = $props();
 
   const s = $derived(t.limits);
