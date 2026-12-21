@@ -7,38 +7,32 @@ import { TILE_HEIGHT, UNITS_PER_PERCENT, layoutRows } from "./landscape/layout";
 describe("landscape data", () => {
   const rows = landscapeRows("en", getDictionary("en").home.landscape);
 
-  it("covers all 19 documented experiments in log order", () => {
-    expect(rows.map((row) => row.id)).toEqual(EXPERIMENTS.map((experiment) => experiment.id));
-    expect(rows).toHaveLength(19);
+  it("preserves the original 19 experiments and adds only EXP-020", () => {
+    expect(rows.map((row) => row.id)).toEqual([...EXPERIMENTS.map((row) => row.id), "EXP-020"]);
+    expect(rows.map((row) => row.id).filter((id) => id.startsWith("EXP-020"))).toEqual(["EXP-020"]);
   });
 
-  it("has 16 columns (12 detectors by mAP50, 4 classifiers by accuracy) and 3 flat tiles", () => {
-    const columns = rows.filter((row) => row.value !== null);
-    expect(columns.filter((row) => row.stage === "B")).toHaveLength(12);
-    expect(columns.filter((row) => row.stage === "A")).toHaveLength(4);
-    expect(rows.filter((row) => row.value === null).map((row) => row.id)).toEqual(["EXP-007", "EXP-010", "EXP-012"]);
-  });
-
-  it("takes every value straight from the experiment record", () => {
-    for (const row of rows) {
-      const experiment = EXPERIMENTS.find((entry) => entry.id === row.id)!;
-      expect(row.value).toBe(experiment.result ? experiment.result.value : null);
-      expect(row.stage).toBe(experiment.stage);
+  it("includes the recovered classifiers and exported detectors on the same 805 photos", () => {
+    const row = (id: string) => rows.find((row) => row.id === id)!;
+    for (const id of ["001", "002", "003", "004", "007", "009", "010", "012"]) {
+      expect(row("EXP-" + id).value).not.toBeNull();
+      expect(row("EXP-" + id).metric).toBe("Micro-F1");
+      expect(row("EXP-" + id).split).toContain("805");
     }
+    expect(row("EXP-001").split).toContain("1 label");
+    expect(row("EXP-009").split).toContain("INT8");
+    expect(row("EXP-005").value).toBeNull();
+    expect(row("EXP-008").value).toBeNull();
   });
 
-  it("highlights exactly the three shipped models", () => {
+  it("uses the frozen replay scores instead of old validation values", () => {
+    const score = (id: string) => rows.find((row) => row.id === id)?.valueText;
+    expect(score("EXP-014")).toBe("85.92%");
+    expect(score("EXP-018")).toBe("65.42%");
+    expect(score("EXP-019")).toBe("65.42%");
+    expect(score("EXP-020")).toBe("86.34%");
+    expect(rows.find((row) => row.id === "EXP-020")?.short).toBe("EXP-020");
     expect(rows.filter((row) => row.highlight).map((row) => row.id)).toEqual([...HIGHLIGHT_IDS]);
-  });
-
-  it("prints the values the table shows in both languages", () => {
-    const de = landscapeRows("de", getDictionary("de").home.landscape);
-    expect(rows.find((row) => row.id === "EXP-019")!.valueText).toBe("90.58%");
-    expect(de.find((row) => row.id === "EXP-019")!.valueText).toBe("90,58 %");
-    expect(rows.find((row) => row.id === "EXP-001")!.valueText).toBe("61.0%");
-    expect(rows.find((row) => row.id === "EXP-007")!.valueText).toBe(getDictionary("en").home.landscape.noScore);
-    expect(rows.find((row) => row.id === "EXP-018")!.split).toContain("415");
-    expect(de.find((row) => row.id === "EXP-014")!.split).toContain("1.588");
   });
 });
 

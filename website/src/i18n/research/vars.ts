@@ -6,6 +6,7 @@ import {
   PLANNED_EXPERIMENT as PLANNED,
   getExperiment,
 } from "../../lib/experiments";
+import { EXP020_REPLAY, EXP020_SPLIT, microF1 } from "../../lib/exp020";
 import { DATASET_ORIGINS_URL, EXPERIMENT_LOG_URL, FACTS, GITHUB_URL, HF_URL } from "../../lib/site";
 import type { Locale } from "../config";
 import { formatInt, formatScoreLocale } from "../format";
@@ -34,7 +35,16 @@ function score(id: string): number {
  */
 export function researchVars(lang: Locale): Record<string, string> {
   const pct = (v: number) => formatScoreLocale(lang, v, true);
+  const primary = EXP020_REPLAY.find((row) => row.selected)!;
+  const alternative = EXP020_REPLAY.find((row) => row.id === "EXP-020.05")!;
   return {
+    exp020F1: pct(Number(microF1(primary).toFixed(2))),
+    exp020AltF1: pct(Number(microF1(alternative).toFixed(2))),
+    exp020Train: formatInt(lang, EXP020_SPLIT.train),
+    exp020Dev: formatInt(lang, EXP020_SPLIT.dev),
+    exp020Replay: formatInt(lang, EXP020_SPLIT.benchmark),
+    exp020Conf: decimal(lang, EXP020_SPLIT.confidence, 2),
+    exp020Size: formatInt(lang, EXP020_SPLIT.imageSize),
     exp014: pct(score("EXP-014")),
     exp017: pct(score("EXP-017")),
     exp018: pct(score("EXP-018")),

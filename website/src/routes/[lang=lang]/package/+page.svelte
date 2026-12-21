@@ -20,7 +20,7 @@
    * lib/components/package/package-data.ts.
    *
    * One reading column under the hero, with a single row of section links instead of a side pane. The links
-   * scroll sideways when needed, keeping the anchor offset consistent across screen widths.
+   * wrap on wide screens and scroll sideways on phones, so nothing is hidden behind a menu.
    */
   let { data } = $props();
 
@@ -39,7 +39,7 @@
 
 <nav aria-label={meta.title} class="sticky top-0 z-30 border-b border-rule bg-app/95 backdrop-blur-sm">
   <Canvas class="py-2.5">
-    <ul class="flex gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:thin]">
+    <ul class="flex gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:flex-wrap">
       {#each sections as section, i (section.id)}
         <li>
           <a
@@ -69,6 +69,6 @@
 <style>
   /* Anchors land below the sticky link row, not under it. */
   .package-page :global(section[id]) {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 4.5rem;
   }
 </style>

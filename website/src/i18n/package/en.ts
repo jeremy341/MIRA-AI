@@ -24,7 +24,7 @@ export const packageEn = {
       bundledValue: "3 detector weights, no model download",
     },
     versionNote:
-      "`pip install mira-ai` installs {version}, the same version the repository is at.",
+      "`pip install mira-ai` installs the stable {version} release. The repository can be ahead of PyPI.",
     contentsLabel: "On this page",
   },
   contents: {
@@ -146,6 +146,13 @@ export const packageEn = {
     },
   },
   models: {
+    researchLabel: "Selected checkpoint",
+    researchNote: "EXP-020 uses the verified EXP-020.01 PyTorch weights. It is the selected model for the 805-photo replay, not an ONNX or TFLite release.",
+    releaseCandidateNote: "The planned 2.0.0rc2 build adds EXP-020 as a selectable PyTorch checkpoint with the torch extra. Stable PyPI 1.1.0 does not bundle it; the default model has not changed. In RC2, use mira pull exp018 to get the older EXP-018 separately.",
+    checkpointCommandIntro: "Once you have the checkpoint and PyTorch support, select it explicitly:",
+    modelRepositoryLink: "Browse the model repository on Hugging Face",
+    researchLink: "EXP-020 split and benchmark",
+    researchScore: "Micro-F1: {exp020F1} on the {exp020Replay}-image frozen benchmark.",
     title: "Models",
     p1: "Three weights ship inside the wheel: EXP-014, EXP-018 and EXP-019. The other files in the table are optional and come from [Hugging Face](https://huggingface.co/Jeremy341/MIRA-AI). I list them because the tools can read them, but pip does not install them. Run `mira models` to see what your install can load.",
     columns: { file: "File", format: "Format", size: "Size", map50: "mAP50", map5095: "mAP50-95" },

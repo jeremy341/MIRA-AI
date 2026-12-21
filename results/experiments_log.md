@@ -718,3 +718,11 @@ All four pilots trained YOLO11n for 120 epochs at 640 pixels, with 1,200 trainin
 ## EXP-022.00: EXP-014 wild-training cleanup
 
 Fixed two TACO training annotations and removed one exact duplicate while leaving all 1,588 historical validation images unchanged. The training CSV peaked at **50.52% box mAP50–95** at epoch 116. On the shared 805-image field replay the recovered best checkpoint scored **86.02% material-presence micro-F1**, versus **85.92%** for the same-run EXP-014 reference. This narrow field difference does not establish a sorter-camera improvement. See [training receipts and shared replay](phase_b_current_models.md).
+
+## EXP-020: Current research reference
+
+The selected release checkpoint is EXP-020.01 (86.34% material-presence
+micro-F1, 771 TP / 60 FP / 184 FN on the fixed 805-photo Phase B replay).
+This is distinct from the original ProjectVerba EXP-020 pilot and its results
+above. See the [checkpoint record](EXP-020/MODEL.md) for the exact artifact,
+source split, training recipe, and replay limits.

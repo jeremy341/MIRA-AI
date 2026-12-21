@@ -11,6 +11,7 @@
   import Rich from '../Rich.svelte';
   import Stat from '../Stat.svelte';
   import BarRows, { type BarRowData } from './BarRows.svelte';
+  import Exp020Summary from './Exp020Summary.svelte';
   import { fill, type SectionProps } from './context';
 
   /**
@@ -50,6 +51,8 @@
     <a href="#report" class="btn btn-light btn-lg mt-6">{o.cardsTitle}</a>
   </PagePanel>
 </div>
+
+<Exp020Summary {lang} copy={t.exp020} {vars} />
 
 <section aria-labelledby="result-title" class="card mt-8 p-5 sm:p-8">
   <h2 id="result-title" class="text-[0.8125rem] font-semibold tracking-[0.08em] text-brand-ink uppercase">{o.resultTitle}</h2>

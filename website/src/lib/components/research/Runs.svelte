@@ -59,17 +59,31 @@
   const rows = $derived<IndexRow[]>([
     ...EXPERIMENTS.map(toRow),
     {
-      id: PLANNED_EXPERIMENT.id,
+      id: 'EXP-020',
+      stage: 'B',
+      kind: t.exp020.indexNote,
+      title: t.exp020.title,
+      setup: t.exp020.subtitle,
+      score: vars.exp020F1,
+      scoreKind: 'Micro-F1',
+      scoreNote: null,
+      planned: false,
+      scoredOn: `${t.exp020.counts.benchmark}: ${vars.exp020Replay}`,
+      note: fill(vars, t.exp020.method),
+      caveats: [fill(vars, t.exp020.selection)]
+    },
+    {
+      id: `${PLANNED_EXPERIMENT.id} (pilot)`,
       stage: 'B',
       kind: null,
-      title: t.limits.plannedTitle.replace(/^EXP-\d+: ?/, ''),
+      title: t.limits.plannedTitle,
       setup: s.plannedSetup,
       score: null,
       scoreKind: null,
       scoreNote: s.planned,
       planned: true,
       scoredOn: s.plannedSplit,
-      note: s.plannedNote,
+      note: t.limits.plannedIntro,
       caveats: []
     }
   ]);

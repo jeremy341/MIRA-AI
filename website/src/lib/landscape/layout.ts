@@ -108,6 +108,7 @@ export function layoutRows(rows: readonly LayoutRow[]): Layout {
   }
   for (const stage of ["A", "B"] as const) {
     const zone = columns.filter((column) => column.stage === stage);
+    if (!zone.length) continue;
     const zoneCentre = (zone[0].x + zone[zone.length - 1].x) / 2;
     anchors.push({ key: `zone:${stage}`, kind: "zone", x: zoneCentre, y: 0, z: front + 0.9 });
   }

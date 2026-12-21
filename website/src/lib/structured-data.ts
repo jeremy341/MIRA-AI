@@ -1,9 +1,9 @@
+import { EXP020_RESULT } from "./exp020";
 import type { Locale } from "../i18n/config";
 import { getDictionary } from "../i18n";
 import {
   DATASET_ORIGINS_URL,
   EXPERIMENT_LOG_URL,
-  FACTS,
   GITHUB_URL,
   HF_URL,
   LICENSE_URL,
@@ -35,17 +35,17 @@ export function structuredDataScript({
   const softwareId = `${SITE_URL}/#software`;
   const sourceId = `${SITE_URL}/#source-code`;
   const modelsId = `${SITE_URL}/#model-repository`;
-  const researchFactId = `${SITE_URL}/#exp019-validation-result`;
-  const hasResearchFact = path === "/" || path === "/research";
+  const researchFactId = `${SITE_URL}/#exp020-replay-result`;
+  const hasResearchFact = path === "/" || path === "/research" || path === "/research/results";
   const researchObservation = {
     "@type": "Observation",
     "@id": researchFactId,
-    name: "MIRA EXP-019 validation result",
+    name: `MIRA ${EXP020_RESULT.experiment} frozen replay result`,
     observationAbout: { "@id": softwareId },
-    measuredProperty: { "@type": "PropertyValue", name: "mAP50" },
-    measuredValue: { "@type": "QuantitativeValue", value: FACTS.exp019Map50, unitText: "%" },
-    measurementTechnique: `Validation on the ${FACTS.validationImages}-image TrashNet tabletop split`,
-    description: "Validation result only; it does not establish real-world sorting accuracy.",
+    measuredProperty: { "@type": "PropertyValue", name: "Material-presence micro-F1" },
+    measuredValue: { "@type": "QuantitativeValue", value: EXP020_RESULT.score, unitText: "%" },
+    measurementTechnique: `Fixed post-training replay on ${EXP020_RESULT.photos} photos (313 TACO + 492 TrashNet), at 0.50 confidence and 640 px`,
+    description: "Image-level material presence, not bounding-box mAP or real-world sorting accuracy.",
     citation: EXPERIMENT_LOG_URL,
     isPartOf: { "@id": `${canonicalUrl}#webpage` },
   };

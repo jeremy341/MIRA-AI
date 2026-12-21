@@ -23,7 +23,7 @@ export const packageDe: PackageCopy = {
       bundledValue: "3 Detektor-Gewichte, kein Modell-Download",
     },
     versionNote:
-      "`pip install mira-ai` installiert {version}, dieselbe Version, auf der das Repository steht.",
+      "`pip install mira-ai` installiert die stabile Version {version}. Das Repository kann weiter sein als PyPI.",
     contentsLabel: "Auf dieser Seite",
   },
   contents: {
@@ -146,6 +146,13 @@ export const packageDe: PackageCopy = {
     },
   },
   models: {
+    researchLabel: "Ausgewählter Modellstand",
+    researchNote: "EXP-020 verwendet die überprüften PyTorch-Gewichte aus EXP-020.01. Das ist der ausgewählte Stand für den Benchmark mit 805 Fotos, kein ONNX- oder TFLite-Export.",
+    releaseCandidateNote: "Der geplante Release Candidate 2.0.0rc2 ergänzt EXP-020 als auswählbaren PyTorch-Modellstand mit dem Extra torch. Die stabile PyPI-Version 1.1.0 enthält ihn nicht; das Standardmodell ändert sich nicht. In RC2 lässt sich das ältere EXP-018 separat mit mira pull exp018 herunterladen.",
+    checkpointCommandIntro: "Wenn die Gewichte und PyTorch-Unterstützung vorhanden sind, wählen Sie das Modell gezielt aus:",
+    modelRepositoryLink: "Modell-Repository auf Hugging Face öffnen",
+    researchLink: "EXP-020: Datensatz und Benchmark",
+    researchScore: "Micro-F1: {exp020F1} im festen Benchmark mit {exp020Replay} Bildern.",
     title: "Modelle",
     p1: "Drei Gewichte liegen im Paket: EXP-014, EXP-018 und EXP-019. Die übrigen Dateien in der Tabelle sind optional und kommen von [Hugging Face](https://huggingface.co/Jeremy341/MIRA-AI). Sie sind aufgeführt, weil die Werkzeuge sie lesen können, aber pip installiert sie nicht. Mit `mira models` sehen Sie, was Ihre Installation laden kann.",
     columns: { file: "Datei", format: "Format", size: "Größe", map50: "mAP50", map5095: "mAP50-95" },

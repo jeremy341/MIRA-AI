@@ -88,8 +88,29 @@ Order of `routes/[lang=lang]/+page.svelte`; all copy comes from `src/i18n/{en,de
 
 Figure numbers: the example switcher is always Figure 1 (only one example is shown at a time), the chart is Figure 2, the table is Table 1.
 
+## Research model graph and dataset split
+
+The homepage keeps the original experiment landscape (EXP-001 through EXP-019)
+and adds the selected EXP-020 (.01 weights). Its bars report material-presence micro-F1
+on the same frozen 805-photo replay, at confidence 0.50. PyTorch detectors run at
+640 px; TFLite exports use native input sizes. The older classifiers use their
+native center crops and can predict at most one label per photo (no trash output).
+EXP-005 and EXP-008 remain unscored because the original weights were not found.
+[Recovered checkpoint receipts](src/lib/legacy-replay.json) record the actual
+artifact, runtime, and confusion counts. These are replay scores, not validation
+accuracy, box mAP, or fresh sorter-camera results.
+The Three.js landscape retains its accessible 2D fallback.
+
+Research also shows the source counts for the 1,000-image fine-tuning set,
+200-image development set, and separate 805-image replay. The 805 images do
+not belong to the 1,200-image fine-tuning split. Documentation:
+[Dataset Origins](../docs/DATASET_ORIGINS.md#exp-020-refinement-and-benchmark) and
+[Global Experiment Log](../results/experiments_log.md#exp-020-current-research-reference).
+EXP-020 is the local research reference, not a new PyPI default.
+
 ## The 3D element and its fallback
 
+This is the separate home detection demo, not the Research landscape.
 The active example of the hero switcher is shown through `<DetectionFigure scene />`.
 
 - **What it draws:** the real photo of the active example as a textured plane, and the model's real EXP-019 boxes from `detections.json` as wireframe prisms (12 thin bars each) standing 0.1 plane-heights in front of it, each with a class-coloured tag showing the class name and confidence. The miss example has no boxes, so it shows only the photo. The rig tilts gently with the pointer (window `pointermove`, up to about 20 degrees) and sways slowly when the pointer is idle for 2.5 s or on touch (touch pointers are ignored, no device orientation). Switching the example re-creates the figure (`{#key}`): the old scene is disposed and the new one gets its own canvas.

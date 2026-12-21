@@ -1,0 +1,32 @@
+name: mira_exp020
+display_name: "EXP-020 (YOLO11n, selected .01 checkpoint)"
+model_type: yolo_pt
+task: detect
+input_size: 640
+class_names: ["glass", "metal", "paper", "plastic", "trash"]
+model_file: mira_exp020.pt
+license: AGPL-3.0-only
+sha256: 5907854445a080e004be0d720936353676d9c64e83909ba773e697a89b7dde63
+training:
+  dataset: "TACO + Roboflow Trash Detection + TrashNet"
+  train_images: 1000
+  val_images: 200
+  epochs: 12
+  batch_size: 32
+  imgsz: 640
+  optimizer: AdamW
+  lr0: 0.00003
+  seed: 2201
+  device: "Tesla T4"
+benchmark:
+  dataset: "Frozen Phase B replay; not an independent sorter-camera holdout"
+  images: 805
+  confidence: 0.50
+  imgsz: 640
+  metric: material_presence_micro_f1
+  micro_f1: 0.863381858902576
+  tp: 771
+  fp: 60
+  fn: 184
+tags: ["yolo11n", "selected-research-model"]
+deployment_status: pending_target_hardware_validation

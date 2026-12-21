@@ -25,6 +25,17 @@ All notable changes to MIRA are recorded here. The format follows
 - **Breaking:** the importable package is now `mira` (it was `src`). `import src...` still works for one release
   and warns; it is removed in 2.1. The `mira` command is unchanged.
 
+## [2.0.0rc2] (release candidate)
+
+### Added
+- Bundled selectable `mira_exp020.pt` (the selected EXP-020.01 checkpoint).
+  Material-presence micro-F1: 86.34% on the 805-photo Phase B replay.
+  Use the Torch extra for inference. Existing defaults and EXP-019 ONNX are unchanged.
+
+### Changed
+- EXP-018 PyTorch weights are download-only in RC2 (`mira pull exp018`); the
+  checkpoint remains available for comparisons.
+
 ## [2.0.0rc1] (release candidate)
 
 ### Changed

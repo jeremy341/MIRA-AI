@@ -358,7 +358,7 @@
 
   {#if mode === 'flat'}
     <div class="ls-flat" role="group" aria-label={labels.chartLabel}>
-      {#each ['B', 'A'] as const as stageKey (stageKey)}
+      {#each (['B', 'A'] as const).filter((key) => zoneRows(key).length) as stageKey (stageKey)}
         <div class="ls-group" data-stage={stageKey}>
           <h3>
             {stageTitle(stageKey)}
@@ -624,12 +624,13 @@
   }
   .ls-group li {
     display: grid;
-    grid-template-columns: 4.25rem minmax(0, 1fr) 4.25rem;
+    grid-template-columns: 5.75rem minmax(0, 1fr) 3.75rem;
     gap: 0.625rem;
     align-items: center;
     margin: 0;
   }
   .ls-flat-id {
+    white-space: nowrap;
     color: var(--mira-muted);
     font-family: var(--mira-font-mono);
     font-size: 0.75rem;
