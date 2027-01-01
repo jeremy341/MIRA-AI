@@ -2,6 +2,8 @@
 
 **Jugend forscht 2027**
 
+[![MIRA's website: waste detection for glass, metal, paper, plastic and trash](docs/images/website.png)](https://mira-vision.vercel.app/)
+
 [![CI](https://github.com/jeremy341/MIRA-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/jeremy341/MIRA-AI/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/mira-ai)](https://pypi.org/project/mira-ai/)
 
